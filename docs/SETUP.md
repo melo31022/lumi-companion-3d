@@ -4,16 +4,16 @@
 
 1. Baixe o [ZIP da branch main](https://github.com/melo31022/lumi-companion-3d/archive/refs/heads/main.zip).
 2. Extraia o arquivo ZIP.
-3. Abra a pasta extraída \`lumi-companion-3d-main\`.
-4. Dê dois cliques em \`INICIAR_LUMI.bat\`.
+3. Abra a pasta extraída `lumi-companion-3d-main`.
+4. Dê dois cliques em `INICIAR_LUMI.bat`.
 5. Aguarde a instalação inicial terminar e a janela da Lumi abrir.
 
-O inicializador cria a pasta \`.venv\`, instala o projeto e abre o aplicativo. Nas próximas vezes, basta executar o mesmo arquivo novamente.
+O inicializador cria a pasta `.venv`, instala o projeto e abre o aplicativo. Nas próximas vezes, basta executar o mesmo arquivo novamente.
 
 ### Pré-requisitos
 
 - Python 3.11.9 ou superior.
-- O comando \`python\` precisa funcionar no Windows.
+- O comando `python` precisa funcionar no Windows.
 - Internet para instalar as dependências, carregar o visualizador 3D e acessar os serviços online.
 
 Se o inicializador disser que Python não foi encontrado, veja [Solução de problemas](TROUBLESHOOTING.md).
@@ -25,7 +25,7 @@ Se o inicializador disser que Python não foi encontrado, veja [Solução de pro
 3. Confira o campo **Modelo Groq**.
 4. Salve.
 
-O modelo inicial é \`openai/gpt-oss-120b\`, mas você pode informar outro identificador que esteja disponível na sua conta Groq.
+O modelo inicial é `openai/gpt-oss-120b`, mas você pode informar outro identificador que esteja disponível na sua conta Groq.
 
 ## Configurar a voz
 
@@ -44,9 +44,9 @@ Se a voz não estiver configurada, desligue **Voz** na janela principal para con
 
 A Lumi cria um personagem provisório automaticamente. Para usar um modelo seu, coloque um arquivo VRM compatível em:
 
-\`\`\`text
+```text
 lumi/assets/characters/custom/character.vrm
-\`\`\`
+```
 
 Feche e abra a Lumi novamente. Consulte [Modelos de personagem](CHARACTER_MODELS.md).
 
@@ -63,6 +63,6 @@ python -m venv .venv
 
 ## Onde ficam os dados
 
-No Windows, a Lumi usa normalmente a pasta \`%APPDATA%\\Lumi\`. Ela contém configurações, chaves de API, banco SQLite e áudio temporário. Não compartilhe o arquivo \`.env\`.
+No Windows, a Lumi usa normalmente a pasta `%APPDATA%\Lumi`. Ela contém configurações, chaves de API, banco SQLite e áudio temporário. Não compartilhe o arquivo `.env`.
 
-As notas salvas podem ser consultadas no chat com \`/memories\`. O comando \`/clear\` apaga o histórico de conversas, mas mantém essas notas.
+As notas salvas podem ser consultadas no chat com `/memories`. O comando `/clear` apaga o histórico de conversas, mas mantém essas notas.
