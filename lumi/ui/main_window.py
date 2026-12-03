@@ -7,6 +7,7 @@ from PySide6.QtCore import QUrl
 from PySide6.QtMultimedia import QAudioOutput, QMediaPlayer
 from PySide6.QtWidgets import (
     QFrame,
+    QFileDialog,
     QHBoxLayout,
     QLabel,
     QLineEdit,
@@ -20,6 +21,7 @@ from PySide6.QtWidgets import (
 )
 
 from lumi.config import SettingsStore
+from lumi.character.model_manager import ModelImportError, import_model
 from lumi.memory.store import MemoryStore
 from lumi.services.chat_service import ChatService
 from lumi.ui.character_view import CharacterView
@@ -95,7 +97,6 @@ class MainWindow(QMainWindow):
         self.character_view.setSizePolicy(
             QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding
         )
-        self.character_view.loadFinished.connect(self.character_view.load_custom_character)
         character_layout.addWidget(self.character_view, 1)
 
         character_footer = QHBoxLayout()
@@ -107,6 +108,10 @@ class MainWindow(QMainWindow):
         self.voice_button.setObjectName("GhostButton")
         self.voice_button.clicked.connect(self._toggle_voice)
         character_footer.addWidget(self.voice_button)
+        self.model_button = QPushButton("Trocar modelo")
+        self.model_button.setObjectName("GhostButton")
+        self.model_button.clicked.connect(self._import_model)
+        character_footer.addWidget(self.model_button)
         character_layout.addLayout(character_footer)
 
         self.chat_panel = QFrame()
@@ -298,9 +303,41 @@ class MainWindow(QMainWindow):
             self.status_label.setText("Voz desativada")
         self.voice_button.setText("Voz ligada" if self.voice_enabled else "Voz desligada")
 
+    def _import_model(self) -> None:
+        file_path, _ = QFileDialog.getOpenFileName(
+            self,
+            "Escolher personagem 3D",
+            str(Path.home()),
+            "Modelos 3D (*.vrm *.glb *.gltf *.fbx *.obj *.stl);;Todos os arquivos (*.*)",
+        )
+        if not file_path:
+            return
+        try:
+            imported_path = import_model(file_path)
+        except (ModelImportError, OSError) as exc:
+            QMessageBox.warning(self, "Não foi possível importar", str(exc))
+            return
+
+        settings = self.settings_store.load()
+        settings["character_model_path"] = str(imported_path)
+        self.settings_store.save(settings)
+        self.character_view.load_model(imported_path)
+        self.status_label.setText(f"Modelo selecionado: {imported_path.name}")
+        self.avatar_state.setText("●  ONLINE")
+
     def _open_settings(self) -> None:
         dialog = SettingsDialog(self.settings_store, self)
-        dialog.exec()
+        if dialog.exec():
+            settings = self.settings_store.load()
+            model_path = str(settings.get("character_model_path") or "").strip()
+            if model_path and Path(model_path).is_file():
+                self.character_view.load_model(model_path)
+                self.status_label.setText(f"Modelo selecionado: {Path(model_path).name}")
+                self.avatar_state.setText("●  ONLINE")
+            else:
+                self.character_view.reset_model()
+                self.status_label.setText("Personagem padrão selecionado")
+                self.avatar_state.setText("●  ONLINE")
 
     def _clear_history(self) -> None:
         answer = QMessageBox.question(

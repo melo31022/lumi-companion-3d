@@ -6,7 +6,7 @@ from typing import Any
 
 
 class CharacterController:
-    """Small Python-facing API shared by the prototype avatar and future VRM models."""
+    """Python bridge shared by the built-in avatar and imported 3D models."""
 
     def __init__(self, web_view: Any) -> None:
         self.web_view = web_view
@@ -23,9 +23,21 @@ class CharacterController:
             f"window.Lumi3D && window.Lumi3D.setTalking({str(bool(talking)).lower()});"
         )
 
-    def load_vrm(self, path: Path) -> None:
-        if not path.is_file():
+    def load_model(self, path: Path) -> None:
+        model_path = Path(path)
+        if not model_path.is_file():
             return
+        url = model_path.resolve().as_uri()
         self.web_view.page().runJavaScript(
-            f"window.Lumi3D && window.Lumi3D.loadVRM({json.dumps(path.resolve().as_uri())});"
+            "window.Lumi3D && window.Lumi3D.loadModel("
+            f"{json.dumps(url)}, {json.dumps(model_path.name)});"
+        )
+
+    def load_vrm(self, path: Path) -> None:
+        """Backward-compatible alias for older settings and tests."""
+        self.load_model(path)
+
+    def reset_avatar(self) -> None:
+        self.web_view.page().runJavaScript(
+            "window.Lumi3D && window.Lumi3D.resetAvatar();"
         )

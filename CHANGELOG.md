@@ -1,5 +1,16 @@
 # Histórico de alterações
 
+## 1.0.3
+
+- Adicionada importação de modelos 3D VRM, GLB, glTF, FBX, OBJ e STL pela janela principal ou configurações.
+- Modelos importados são copiados para a pasta de dados da Lumi e permanecem selecionados entre inicializações.
+- Arquivos auxiliares de texturas, buffers e materiais são preservados para glTF, FBX e OBJ.
+- Adicionado enquadramento automático de escala e posição para modelos importados.
+- Adicionada opção para voltar ao personagem cúbico padrão.
+- Adicionado campo de contexto personalizado da IA nas configurações, salvo localmente e enviado em cada conversa.
+- Limitado o contexto personalizado a 8.000 caracteres.
+- Atualizados testes, documentação e publicação v1.0.3.
+
 ## 1.0.2
 
 - Substituído o avatar oval provisório por um personagem humanoide cúbico completo, com cabeça, cabelo, rosto, roupa, braços, mãos, pernas e calçados.

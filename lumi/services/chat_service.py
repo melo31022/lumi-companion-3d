@@ -26,6 +26,7 @@ class ChatService:
             "content": build_system_prompt(
                 settings.get("language", "auto"),
                 self.memory_store.memories(),
+                settings.get("custom_context", ""),
             ),
         }]
         messages.extend(self.memory_store.recent_messages(limit=16))

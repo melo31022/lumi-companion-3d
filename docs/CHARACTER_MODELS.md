@@ -2,48 +2,61 @@
 
 ## Personagem cúbico padrão
 
-Quando nenhum VRM personalizado é encontrado, a Lumi cria um personagem humanoide 3D procedural inspirado em personagens geométricos de jogos:
+Quando nenhum modelo personalizado está selecionado, a Lumi cria um personagem humanoide 3D procedural inspirado em personagens geométricos de jogos:
 
 - Cabeça, tronco, braços, mãos, pernas e calçados em formas de bloco.
 - Cabelo em blocos, rosto, olhos, sobrancelhas e boca.
 - Roupa estilizada com detalhes simples.
-- Movimento de idle, gestos discretos, piscadas e movimento da boca durante o áudio.
-- Expressões neutral, happy, sad, angry, surprised e thinking.
+- Movimento idle, gestos discretos, piscadas e movimento da boca durante o áudio.
 
-O personagem é criado pelo Three.js no navegador embutido. Não exige baixar um modelo externo.
+## Importar um modelo pela interface
 
-## Adicionar um modelo VRM
+1. Abra a Lumi.
+2. Clique em **Trocar modelo** abaixo do personagem, ou abra **Configurações**.
+3. Na seção **Personagem 3D**, clique em **Importar modelo 3D**.
+4. Selecione o arquivo.
+5. Aguarde a cópia e o carregamento do modelo.
 
-1. Obtenha um modelo VRM que você tenha permissão para usar.
-2. Confira se o arquivo é compatível com VRM 0.x ou VRM 1.0.
-3. Renomeie o arquivo para `character.vrm`.
-4. Coloque-o no caminho correspondente:
+A Lumi salva o arquivo importado na pasta de dados do aplicativo e memoriza o caminho. Você não precisa manter o arquivo original no mesmo lugar.
 
-**Windows:**
+Também é possível voltar ao personagem cúbico por Configurações → **Usar personagem padrão**.
 
-~~~text
-%APPDATA%\Lumi\characters\custom\character.vrm
-~~~
+## Formatos aceitos
 
-**Linux:**
+| Extensão | Recursos e observações |
+| --- | --- |
+| .vrm | Personagem humanoide VRM 0.x/1.0. Pode oferecer expressões e dados de avatar. |
+| .glb | glTF binário. Recomendado para modelos com texturas e materiais incorporados. |
+| .gltf | glTF JSON. A Lumi copia a pasta para preservar arquivos externos como buffers e texturas. |
+| .fbx | FBX. Animações podem ser reproduzidas quando presentes e compatíveis. A pasta original é copiada para preservar texturas. |
+| .obj | Geometria OBJ. Um arquivo MTL com o mesmo nome-base é carregado quando existe. A pasta original é copiada para preservar materiais e texturas. |
+| .stl | Geometria STL com material simples. Não inclui materiais ou animações complexas. |
 
-~~~text
-~/.config/Lumi/characters/custom/character.vrm
-~~~
+O limite de importação é **512 MB**. A Lumi não suporta todos os formatos 3D existentes e não converte arquivos. Para um formato não listado, exporte pelo programa de modelagem para GLB ou glTF.
 
-5. Crie as pastas se necessário.
-6. Feche e abra a Lumi novamente.
+## Materiais e arquivos auxiliares
 
-O projeto não distribui modelos de personagem de terceiros. Confira a licença e as permissões do criador antes de utilizar um modelo externo.
+- **GLB e VRM:** normalmente carregam geometria e texturas incorporadas no arquivo.
+- **glTF:** pode referenciar arquivos BIN e imagens externas. A Lumi copia a pasta para manter os caminhos relativos.
+- **FBX:** pode referenciar texturas externas. A Lumi copia a pasta original.
+- **OBJ:** pode depender de um MTL e de imagens. A Lumi procura um MTL com o mesmo nome-base e copia a pasta.
 
-## Emoções e movimento da boca
+Mantenha os arquivos auxiliares dentro da mesma pasta do modelo antes de importar. Se uma textura estiver fora dela ou usar caminho absoluto de outro computador, o visualizador pode não encontrá-la.
 
-O controlador trabalha com neutral, happy, sad, angry, surprised e thinking.
+## Como a câmera enquadra o modelo
 
-Nem todo VRM implementa todas as expressões. O visualizador tenta associar as emoções aos presets disponíveis; o resultado pode variar entre modelos.
-
-Durante a fala, o visualizador tenta usar o preset de boca `aa`. A sincronização atual é aproximada, não uma animação labial precisa por fonema.
+Depois do carregamento, a Lumi calcula o volume do objeto e ajusta a escala, centralização horizontal e posição do chão. Isso evita que modelos muito pequenos ou muito grandes apareçam fora da câmera. A frente do personagem pode variar: alguns modelos podem precisar ser reexportados com a orientação frontal voltada para +Z.
 
 ## Desempenho
 
-Em computadores com memória ou GPU limitadas, prefira modelos leves, texturas otimizadas e poucos acessórios. O visualizador usa Three.js dentro do Qt WebEngine e carrega os módulos JavaScript de um CDN.
+Em computadores com memória ou GPU limitadas, prefira GLB leves, texturas otimizadas e poucos acessórios. Modelos de alta contagem de polígonos, texturas 4K/8K ou várias animações podem deixar o painel 3D lento.
+
+## Expressões e animações
+
+O controlador trabalha com neutral, happy, sad, angry, surprised e thinking.
+
+- Os presets de expressão e a sincronização aproximada da boca são aplicados quando o modelo VRM oferece os recursos correspondentes.
+- GLB/glTF e FBX podem reproduzir a primeira animação incluída no arquivo.
+- OBJ e STL são formatos de geometria e não fornecem rig ou expressões por conta própria.
+
+Use somente modelos que você tenha permissão para utilizar e confira a licença do criador.

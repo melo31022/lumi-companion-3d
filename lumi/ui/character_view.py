@@ -7,11 +7,11 @@ from PySide6.QtWebEngineCore import QWebEngineSettings
 from PySide6.QtWebEngineWidgets import QWebEngineView
 
 from lumi.character.controller import CharacterController
-from lumi.config import get_data_dir
+from lumi.config import SettingsStore, get_data_dir
 
 
 class CharacterView(QWebEngineView):
-    """Embedded Three.js viewport with an automatic test avatar and optional VRM."""
+    """Embedded Three.js viewport with built-in and user-imported 3D characters."""
 
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
@@ -26,32 +26,54 @@ class CharacterView(QWebEngineView):
 
         self.setStyleSheet("border: 0; background: #171421;")
         self.controller = CharacterController(self)
+        self._page_loaded = False
+        self._pending_model: Path | None = None
+        self.loadFinished.connect(self._on_page_loaded)
 
         page = Path(__file__).resolve().parent / "web" / "index.html"
         self.load(QUrl.fromLocalFile(str(page)))
 
+    def _on_page_loaded(self, success: bool) -> None:
+        self._page_loaded = bool(success)
+        if success:
+            self.load_custom_character()
+
     def set_emotion(self, emotion: str) -> None:
-        self.controller.set_emotion(emotion)
+        if self._page_loaded:
+            self.controller.set_emotion(emotion)
 
     def set_talking(self, talking: bool) -> None:
-        self.controller.set_talking(talking)
+        if self._page_loaded:
+            self.controller.set_talking(talking)
+
+    def load_model(self, path: Path | str) -> None:
+        model = Path(path).expanduser()
+        if not model.is_file():
+            return
+        self._pending_model = model
+        if self._page_loaded:
+            self.controller.load_model(model)
+            self._pending_model = None
+
+    def reset_model(self) -> None:
+        self._pending_model = None
+        if self._page_loaded:
+            self.controller.reset_avatar()
 
     def load_custom_character(self) -> None:
-        """Load a user-provided VRM from the writable per-user data directory."""
-        model = get_data_dir() / "characters" / "custom" / "character.vrm"
-        model.parent.mkdir(parents=True, exist_ok=True)
+        """Restore the last imported model, keeping legacy VRM compatibility."""
+        if self._pending_model and self._pending_model.is_file():
+            self.controller.load_model(self._pending_model)
+            self._pending_model = None
+            return
 
-        # Also support a model placed beside the source package during development.
-        if not model.is_file():
-            source_model = (
-                Path(__file__).resolve().parents[1]
-                / "assets"
-                / "characters"
-                / "custom"
-                / "character.vrm"
-            )
-            if source_model.is_file():
-                model = source_model
+        configured_path = SettingsStore().load().get("character_model_path", "")
+        if configured_path:
+            model = Path(configured_path).expanduser()
+            if model.is_file():
+                self.controller.load_model(model)
+                return
 
-        if model.is_file():
-            self.controller.load_vrm(model)
+        legacy_model = get_data_dir() / "characters" / "custom" / "character.vrm"
+        if legacy_model.is_file():
+            self.controller.load_model(legacy_model)
