@@ -5,17 +5,13 @@ on:
     branches:
       - main
     paths:
-      - "Lumi.spec"
-      - "pyproject.toml"
-      - "requirements.txt"
-      - "lumi/**"
       - ".github/workflows/release.yml"
   workflow_dispatch:
     inputs:
       tag:
         description: "Tag da versão (exemplo: v1.0.0)"
         required: true
-        default: "v1.0.0"
+        default: "v1.0.1"
         type: string
 
 permissions:
@@ -41,11 +37,6 @@ jobs:
             python_architecture: x64
             asset_name: Lumi-Linux-x64
             package_file: Lumi-Linux-x64.tar.gz
-            platform: linux
-          - runs_on: ubuntu-24.04-arm
-            python_architecture: arm64
-            asset_name: Lumi-Linux-ARM64
-            package_file: Lumi-Linux-ARM64.tar.gz
             platform: linux
 
     runs-on: ${{ matrix.runs_on }}
@@ -95,8 +86,8 @@ jobs:
 
       - name: Install application and packager
         run: |
-          python -m pip install --upgrade pip
-          python -m pip install .
+          python -m pip install --no-cache-dir --upgrade pip
+          python -m pip install --no-cache-dir .
           python -c "from PySide6.QtWebEngineCore import QWebEngineSettings; from PySide6.QtWebEngineWidgets import QWebEngineView; print('Qt WebEngine imports OK')"
           python -m pip install "pyinstaller==6.22.3"
 
@@ -206,7 +197,7 @@ jobs:
           set -euo pipefail
           TAG="$RELEASE_TAG"
           if [ -z "$TAG" ]; then
-            TAG="v1.0.0"
+            TAG="v1.0.1"
           fi
           if [ "$TAG" = "main" ]; then
             echo "Informe uma tag de versão válida, como v1.0.0."
@@ -216,12 +207,22 @@ jobs:
           echo "Arquivos que serão publicados:"
           ls -lh release-assets/
 
+          if find release-assets -type f -iname '*arm64*' -print -quit | grep -q .; then
+            echo "Unexpected ARM64 asset found in release-assets."
+            exit 1
+          fi
+
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release delete-asset "$TAG" "Lumi-Windows-ARM64.zip" --yes 2>/dev/null || true
+            gh release delete-asset "$TAG" "Lumi-Linux-ARM64.tar.gz" --yes 2>/dev/null || true
             gh release upload "$TAG" release-assets/* --clobber
           else
             gh release create "$TAG" release-assets/* \
               --target main \
               --title "Lumi $TAG" \
               --generate-notes
+          fi
+
+          # Remove the obsolete ARM64 package from the previous public release too.
+          if [ "$TAG" != "v1.0.0" ] && gh release view "v1.0.0" >/dev/null 2>&1; then
+            gh release delete-asset "v1.0.0" "Lumi-Linux-ARM64.tar.gz" --yes 2>/dev/null || true
           fi
