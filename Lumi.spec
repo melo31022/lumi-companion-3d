@@ -12,7 +12,7 @@ a = Analysis(
     [str(ROOT / "lumi" / "__main__.py")],
     pathex=[str(ROOT)],
     binaries=[*piper_binaries, *onnx_binaries],
-    datas=[(str(WEB_DIR), "lumi/ui/web"), *piper_datas, *onnx_datas],
+    datas=[(str(WEB_DIR), "lumi/ui/web"), (str(ROOT / "THIRD_PARTY_NOTICES.md"), "."), (str(ROOT / "LICENSE"), "."), *piper_datas, *onnx_datas],
     hiddenimports=[
         "PySide6.QtMultimedia",
         "PySide6.QtNetwork",
