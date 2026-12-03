@@ -7,10 +7,11 @@ from PySide6.QtWebEngineCore import QWebEngineSettings
 from PySide6.QtWebEngineWidgets import QWebEngineView
 
 from lumi.character.controller import CharacterController
+from lumi.config import get_data_dir
 
 
 class CharacterView(QWebEngineView):
-    """Embedded Three.js viewport with a generated avatar and optional VRM replacement."""
+    """Embedded Three.js viewport with an automatic test avatar and optional VRM."""
 
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
@@ -36,12 +37,21 @@ class CharacterView(QWebEngineView):
         self.controller.set_talking(talking)
 
     def load_custom_character(self) -> None:
-        model = (
-            Path(__file__).resolve().parents[1]
-            / "assets"
-            / "characters"
-            / "custom"
-            / "character.vrm"
-        )
+        """Load a user-provided VRM from the writable per-user data directory."""
+        model = get_data_dir() / "characters" / "custom" / "character.vrm"
+        model.parent.mkdir(parents=True, exist_ok=True)
+
+        # Also support a model placed beside the source package during development.
+        if not model.is_file():
+            source_model = (
+                Path(__file__).resolve().parents[1]
+                / "assets"
+                / "characters"
+                / "custom"
+                / "character.vrm"
+            )
+            if source_model.is_file():
+                model = source_model
+
         if model.is_file():
             self.controller.load_vrm(model)
