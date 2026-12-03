@@ -17,5 +17,5 @@ As datas e mudanças abaixo descrevem os marcos publicados no repositório.
 ## Ajustes após a base 1.0.0
 
 - Adicionada a dependência PySide6-WebEngine necessária ao visualizador 3D.
-- Adicionado o arquivo \`INICIAR_LUMI.bat\` para automatizar a instalação no Windows.
+- Adicionado o arquivo `INICIAR_LUMI.bat` para automatizar a instalação no Windows.
 - Melhoradas as instruções de configuração e instalação.
