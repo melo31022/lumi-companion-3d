@@ -16,6 +16,8 @@ from PySide6.QtWidgets import (
     QPlainTextEdit,
     QPushButton,
     QVBoxLayout,
+    QScrollArea,
+    QWidget,
 )
 
 from lumi.character.model_manager import ModelImportError, import_model
@@ -33,8 +35,15 @@ class SettingsDialog(QDialog):
 
         settings = store.load()
         secrets = store.load_secrets()
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(22, 22, 22, 22)
+        root_layout = QVBoxLayout(self)
+        root_layout.setContentsMargins(22, 22, 22, 22)
+        root_layout.setSpacing(10)
+
+        scroll = QScrollArea(self)
+        scroll.setWidgetResizable(True)
+        content_widget = QWidget()
+        layout = QVBoxLayout(content_widget)
+        layout.setContentsMargins(0, 0, 0, 4)
         layout.setSpacing(13)
 
         heading = QLabel("Configurações")
@@ -172,12 +181,15 @@ class SettingsDialog(QDialog):
         note.setObjectName("Subtitle")
         layout.addWidget(note)
 
+        scroll.setWidget(content_widget)
+        root_layout.addWidget(scroll, 1)
+
         buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel
         )
         buttons.accepted.connect(self._save)
         buttons.rejected.connect(self.reject)
-        layout.addWidget(buttons)
+        root_layout.addWidget(buttons)
 
     def _choose_model(self) -> None:
         file_path, _ = QFileDialog.getOpenFileName(
