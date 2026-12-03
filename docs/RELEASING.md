@@ -1,18 +1,19 @@
-# Source-only releases
+# Publicar uma versão
 
-Lumi's release workflow supports both automatic tag publishing and manual dispatch. It creates a GitHub Release with generated release notes and does not upload executable files, installers or other binary assets.
+O workflow **Source Release** cria uma GitHub Release sem anexar executáveis, instaladores ou outros binários. O GitHub gera automaticamente os arquivos-fonte para cada tag.
 
-## Publish from the GitHub website
+## Publicar pelo site do GitHub
 
-1. Open the repository's **Actions** tab.
-2. Select **Source Release** in the workflow list.
-3. Select **Run workflow** on the main branch.
-4. Keep the tag as v1.0.0 for the first release, then run the workflow.
-5. Open the repository's **Releases** page to see the published release.
+1. Abra a aba **Actions** do repositório.
+2. Selecione o workflow **Source Release**.
+3. Clique em **Run workflow**.
+4. Escolha a branch \`main\`.
+5. Para a primeira versão, mantenha a tag \`v1.0.0\`.
+6. Execute o workflow e confira a aba **Releases**.
 
-The workflow creates the tag from the current main branch when needed. If a release with that tag already exists, it does nothing.
+Se uma release com a mesma tag já existir, o workflow não cria outra.
 
-## Publish with Git
+## Publicar usando Git
 
 ~~~bash
 git switch main
@@ -21,8 +22,13 @@ git tag v1.0.0
 git push origin v1.0.0
 ~~~
 
-Use the next semantic version tag for later releases, such as v1.0.1.
+Para versões seguintes, use a próxima tag semântica, por exemplo \`v1.0.1\`.
 
-## What appears in a release
+## Arquivos gerados pelo GitHub
 
-No EXE, installer, bundled model, database, API key or generated audio is uploaded. GitHub automatically exposes its **Source code (zip)** archive for the selected tag. GitHub also automatically exposes its standard **Source code (tar.gz)** archive; GitHub does not provide a repository setting to hide only that automatic source archive.
+O workflow não envia nenhum asset binário. O GitHub oferece automaticamente:
+
+- **Source code (zip)**.
+- **Source code (tar.gz)**.
+
+O TAR.GZ é um arquivo-fonte automático do GitHub; não é um executável nem um asset anexado pelo projeto. As configurações padrão de Releases não permitem ocultar apenas esse arquivo automático.
