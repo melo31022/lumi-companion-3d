@@ -1,28 +1,49 @@
-# Architecture
+# Arquitetura da Lumi
 
-Lumi is Python-first. Python owns the desktop window, settings, API calls, SQLite storage, workers and audio playback. The 3D canvas is embedded in a PySide6 WebEngine view because Three.js and three-vrm provide the VRM rendering ecosystem.
+A Lumi é uma aplicação desktop **Python-first**. Python controla a janela, configurações, chamadas de API, banco SQLite, tarefas em segundo plano e reprodução de áudio. O painel 3D é um visualizador web embutido em PySide6 WebEngine, usando Three.js e three-vrm.
 
-## Runtime flow
+## Fluxo de execução
 
-1. PySide6 starts the desktop shell and embeds the local character page.
-2. The page creates a procedural avatar. If a custom VRM exists, the shared character view asks the renderer to load it.
-3. ChatService combines the persona prompt, explicit saved notes, recent messages and the current user message.
-4. GroqClient calls the OpenAI-compatible Groq Chat Completions endpoint in a background QThread worker.
-5. The response parser extracts visible text and a semantic emotion.
-6. MemoryStore saves successful user/assistant turns in SQLite.
-7. If voice is enabled, VoiceManager selects the configured provider, creates an audio file and QMediaPlayer plays it.
-8. CharacterController sends emotion and speaking state to the 3D renderer.
+1. PySide6 abre a janela desktop e carrega a página local do personagem.
+2. A página cria um avatar procedural provisório.
+3. Se existir \`lumi/assets/characters/custom/character.vrm\`, o visualizador tenta carregar o VRM no lugar do avatar provisório.
+4. O usuário envia uma mensagem pelo chat.
+5. \`ChatService\` monta o prompt de personalidade com as notas salvas, as mensagens recentes e o texto atual.
+6. \`GroqClient\` chama a API compatível com Chat Completions da Groq em uma tarefa \`QThread\`, sem bloquear a interface.
+7. O parser extrai a resposta e uma emoção semântica.
+8. \`MemoryStore\` salva as mensagens concluídas no SQLite.
+9. Se a voz estiver ligada, \`VoiceManager\` escolhe Fish Audio ou ElevenLabs e gera um arquivo de áudio.
+10. \`QMediaPlayer\` reproduz o áudio, e o controlador sinaliza que a personagem está falando.
 
-## Provider boundaries
+## Módulos principais
 
-- GroqClient: language-model requests only.
-- TTSProvider: common interface for voice services.
-- FishAudioProvider and ElevenLabsProvider: provider-specific HTTP requests.
-- MemoryStore: conversation history and user-approved memory notes.
-- CharacterController: stable Python API independent of procedural or VRM rendering.
+| Módulo | Responsabilidade |
+| --- | --- |
+| \`lumi/ui\` | Janela, chat, configurações e visualizador 3D. |
+| \`lumi/character\` | API Python comum para controlar emoções e estado de fala. |
+| \`lumi/ai\` | Cliente Groq e prompt/persona da Lumi. |
+| \`lumi/services\` | Orquestração das respostas do chat. |
+| \`lumi/memory\` | Histórico de conversa e notas persistentes em SQLite. |
+| \`lumi/voice\` | Interface comum e implementações dos provedores TTS. |
+| \`lumi/workers.py\` | Execução das chamadas de rede em segundo plano. |
 
-This separation allows providers and character models to be swapped without rewriting the rest of the app.
+## Limites entre provedores
 
-## Local data
+- \`GroqClient\` cuida somente das respostas da IA.
+- \`TTSProvider\` define a interface comum dos serviços de voz.
+- \`FishAudioProvider\` e \`ElevenLabsProvider\` fazem as chamadas específicas de cada serviço.
+- \`MemoryStore\` mantém histórico e notas salvas explicitamente.
+- \`CharacterController\` é a interface Python que separa o restante do aplicativo do tipo de modelo 3D.
 
-The app stores settings, API keys, SQLite data and generated audio in the user's Lumi application-data directory. These files are not part of the source release.
+Essa separação permite trocar o modelo de linguagem, o provedor de voz ou o avatar sem reescrever toda a aplicação.
+
+## Dados locais
+
+No Windows, a Lumi usa normalmente \`%APPDATA%\\Lumi\` para armazenar:
+
+- \`settings.json\`: preferências do aplicativo.
+- \`.env\`: chaves de API.
+- \`memory.sqlite3\`: histórico e notas salvas.
+- \`audio-cache/\`: arquivos de áudio temporários.
+
+Esses dados não fazem parte do repositório nem dos arquivos-fonte do release.
