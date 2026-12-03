@@ -15,7 +15,7 @@ venv/
 .env.*
 !.env.example
 
-# Lumi local data
+# Lumi local data and user assets
 data/
 *.sqlite
 *.sqlite3
@@ -23,6 +23,7 @@ data/
 *.log
 audio-cache/
 settings.local.json
+lumi/assets/characters/custom/*.vrm
 
 # Build output
 build/
