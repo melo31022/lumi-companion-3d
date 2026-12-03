@@ -73,6 +73,11 @@ jobs:
           fi
           sudo apt-get install -y --no-install-recommends \
             "$MINIZIP_PACKAGE" \
+            libegl1 \
+            libgl1 \
+            libglx0 \
+            libopengl0 \
+            libgbm1 \
             libopus0 \
             libpulse0 \
             libva2 \
