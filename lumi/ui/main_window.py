@@ -322,18 +322,18 @@ class MainWindow(QMainWindow):
         settings["character_model_path"] = str(imported_path)
         self.settings_store.save(settings)
         self.character_view.load_model(imported_path)
-        self.status_label.setText(f"Carregando modelo: {imported_path.name}")
-        self.avatar_state.setText("●  LOADING MODEL")
+        self.status_label.setText(f"Modelo selecionado: {imported_path.name}")
+        self.avatar_state.setText("●  ONLINE")
 
     def _open_settings(self) -> None:
         dialog = SettingsDialog(self.settings_store, self)
         if dialog.exec():
             settings = self.settings_store.load()
-            model_path = settings.get("character_model_path", "").strip()
+            model_path = str(settings.get("character_model_path") or "").strip()
             if model_path and Path(model_path).is_file():
                 self.character_view.load_model(model_path)
-                self.status_label.setText(f"Carregando modelo: {Path(model_path).name}")
-                self.avatar_state.setText("●  LOADING MODEL")
+                self.status_label.setText(f"Modelo selecionado: {Path(model_path).name}")
+                self.avatar_state.setText("●  ONLINE")
             else:
                 self.character_view.reset_model()
                 self.status_label.setText("Personagem padrão selecionado")
