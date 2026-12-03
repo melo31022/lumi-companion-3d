@@ -2,8 +2,14 @@ name: Build and Publish Release
 
 on:
   push:
-    tags:
-      - "v*"
+    branches:
+      - main
+    paths:
+      - "Lumi.spec"
+      - "pyproject.toml"
+      - "requirements.txt"
+      - "lumi/**"
+      - ".github/workflows/release.yml"
   workflow_dispatch:
     inputs:
       tag:
@@ -135,6 +141,7 @@ jobs:
 
   publish:
     name: Publish GitHub Release
+    if: github.event_name == 'workflow_dispatch'
     needs: build
     runs-on: ubuntu-latest
     steps:
