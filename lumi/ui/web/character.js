@@ -1,6 +1,10 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { VRMLoaderPlugin, VRMUtils } from "three-vrm";
+import { FBXLoader } from "three/addons/loaders/FBXLoader.js";
+import { MTLLoader } from "three/addons/loaders/MTLLoader.js";
+import { OBJLoader } from "three/addons/loaders/OBJLoader.js";
+import { STLLoader } from "three/addons/loaders/STLLoader.js";
 
 const canvas = document.getElementById("avatar-canvas");
 const loading = document.getElementById("loading");
@@ -59,6 +63,7 @@ let blinkValue = 0;
 let lastFrameTime = 0;
 const FRAME_INTERVAL = 1000 / 30;
 let parts = null;
+let mixer = null;
 
 function mat(color, roughness = 0.82) {
   return new THREE.MeshStandardMaterial({ color, roughness, metalness: 0.02 });
@@ -185,34 +190,156 @@ function createAvatar() {
   applyEmotion(emotion);
 }
 
-async function loadVRM(url) {
+function disposeObject(root) {
+  if (!root) return;
+  root.traverse((node) => {
+    if (node.geometry) node.geometry.dispose();
+    if (!node.material) return;
+    const materials = Array.isArray(node.material) ? node.material : [node.material];
+    for (const material of materials) {
+      for (const value of Object.values(material)) {
+        if (value && value.isTexture) value.dispose();
+      }
+      material.dispose();
+    }
+  });
+}
+
+function releaseAvatar(root, oldVrm) {
+  if (root) scene.remove(root);
+  if (oldVrm) {
+    try { VRMUtils.deepDispose(oldVrm.scene); } catch (_) {}
+  } else {
+    disposeObject(root);
+  }
+}
+
+function frameModel(root, isVrm) {
+  const framed = new THREE.Group();
+  if (isVrm) root.rotation.y = Math.PI;
+  framed.add(root);
+  framed.updateMatrixWorld(true);
+
+  const bounds = new THREE.Box3().setFromObject(framed);
+  if (bounds.isEmpty()) throw new Error("O arquivo não contém geometria 3D visível.");
+  const size = bounds.getSize(new THREE.Vector3());
+  const center = bounds.getCenter(new THREE.Vector3());
+  const largestDimension = Math.max(size.x, size.y, size.z);
+  if (!Number.isFinite(largestDimension) || largestDimension <= 0) {
+    throw new Error("Não consegui calcular o tamanho do modelo.");
+  }
+
+  // Automatically fit the selected model into the character viewport.
+  const scale = 2.65 / largestDimension;
+  framed.scale.setScalar(scale);
+  framed.position.set(
+    -center.x * scale,
+    -bounds.min.y * scale,
+    -center.z * scale
+  );
+  return framed;
+}
+
+async function loadObj(url) {
+  const fileUrl = new URL(url);
+  const filename = decodeURIComponent(fileUrl.pathname.split("/").pop() || "");
+  const stem = filename.replace(/\.obj$/i, "");
+  const basePath = new URL("./", fileUrl).href;
+
   try {
-    const loader = new GLTFLoader();
-    loader.register((parser) => new VRMLoaderPlugin(parser));
-    const gltf = await loader.loadAsync(url);
-    const newVrm = gltf.userData.vrm;
-    if (!newVrm) throw new Error("O arquivo não contém um personagem VRM válido.");
+    const materials = await new MTLLoader()
+      .setPath(basePath)
+      .loadAsync(`${stem}.mtl`);
+    materials.preload();
+    const loader = new OBJLoader();
+    loader.setMaterials(materials);
+    return await loader.loadAsync(url);
+  } catch (_) {
+    // OBJ files without a matching MTL remain importable with a neutral material.
+    return await new OBJLoader().loadAsync(url);
+  }
+}
 
-    VRMUtils.removeUnnecessaryVertices(gltf.scene);
-    VRMUtils.removeUnnecessaryJoints(gltf.scene);
-    if (avatar) scene.remove(avatar);
-    if (vrm) VRMUtils.deepDispose(vrm.scene);
+async function loadModel(url, displayName = "Modelo 3D") {
+  const extension = (new URL(url).pathname.split(".").pop() || "").toLowerCase();
+  let root = null;
+  let newVrm = null;
+  let animations = [];
 
+  try {
+    if (["vrm", "glb", "gltf"].includes(extension)) {
+      const loader = new GLTFLoader();
+      loader.register((parser) => new VRMLoaderPlugin(parser));
+      const gltf = await loader.loadAsync(url);
+      root = gltf.scene;
+      newVrm = gltf.userData.vrm || null;
+      animations = gltf.animations || [];
+      if (newVrm) {
+        VRMUtils.removeUnnecessaryVertices(gltf.scene);
+        VRMUtils.removeUnnecessaryJoints(gltf.scene);
+      }
+    } else if (extension === "fbx") {
+      root = await new FBXLoader().loadAsync(url);
+      animations = root.animations || [];
+    } else if (extension === "obj") {
+      root = await loadObj(url);
+    } else if (extension === "stl") {
+      const geometry = await new STLLoader().loadAsync(url);
+      geometry.computeVertexNormals();
+      root = new THREE.Group();
+      root.add(new THREE.Mesh(
+        geometry,
+        new THREE.MeshStandardMaterial({ color: "#b9add7", roughness: 0.82 })
+      ));
+    } else {
+      throw new Error("Formato não suportado. Use VRM, GLB, glTF, FBX, OBJ ou STL.");
+    }
+
+    if (!root) throw new Error("O arquivo não contém um modelo 3D válido.");
+    const framed = frameModel(root, Boolean(newVrm));
+
+    // Replace the previous character only after the new model loaded successfully.
+    const previousAvatar = avatar;
+    const previousVrm = vrm;
+    releaseAvatar(previousAvatar, previousVrm);
+
+    avatar = framed;
     vrm = newVrm;
-    avatar = vrm.scene;
-    avatar.position.set(0, -0.02, 0);
-    avatar.rotation.y = Math.PI;
-    scene.add(avatar);
     parts = null;
-    label.textContent = "LUMI · CUSTOM VRM";
+    mixer = null;
+    scene.add(avatar);
+
+    if (animations.length > 0 && !vrm) {
+      mixer = new THREE.AnimationMixer(avatar);
+      mixer.clipAction(animations[0]).play();
+    }
+
+    errorBox.hidden = true;
+    label.textContent = `LUMI · ${String(displayName).slice(0, 32).toUpperCase()}`;
     setEmotion(emotion);
     return true;
   } catch (error) {
-    console.error("VRM load failed:", error);
+    console.error("3D model load failed:", error);
     errorBox.hidden = false;
-    errorBox.textContent = "Não foi possível carregar o VRM. O personagem cúbico continua ativo.";
+    errorBox.textContent = `Não foi possível carregar esse modelo: ${error.message || "arquivo inválido"}`;
     return false;
   }
+}
+
+async function loadVRM(url) {
+  return loadModel(url, "Modelo VRM");
+}
+
+function resetAvatar() {
+  releaseAvatar(avatar, vrm);
+  avatar = createPrototype();
+  vrm = null;
+  mixer = null;
+  parts = null;
+  scene.add(avatar);
+  errorBox.hidden = true;
+  label.textContent = "LUMI · CUBE HUMAN";
+  applyEmotion(emotion);
 }
 
 function setEmotion(value) {
@@ -273,6 +400,10 @@ function animate(time) {
     }
   }
 
+  if (mixer) mixer.update(delta);
+  if (avatar && !vrm && !parts) {
+    avatar.rotation.y = Math.sin(time * 0.00035) * 0.025;
+  }
   if (vrm) {
     vrm.update(delta);
     if (vrm.expressionManager) {
@@ -283,7 +414,7 @@ function animate(time) {
   renderer.render(scene, camera);
 }
 
-window.Lumi3D = { setEmotion, setTalking, loadVRM };
+window.Lumi3D = { setEmotion, setTalking, loadVRM, loadModel, resetAvatar };
 createAvatar();
 resize();
 window.addEventListener("resize", resize);
