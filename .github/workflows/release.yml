@@ -1,4 +1,4 @@
-name: Source Release
+name: Build and Publish Release
 
 on:
   push:
@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag (example: v1.0.0)"
+        description: "Tag da versão (exemplo: v1.0.0)"
         required: true
         default: "v1.0.0"
         type: string
@@ -15,28 +15,166 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: lumi-release-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
-  publish-source-release:
+  build:
+    name: Build ${{ matrix.asset_name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runs_on: windows-2022
+            python_architecture: x64
+            asset_name: Lumi-Windows-x64
+            package_file: Lumi-Windows-x64.zip
+            platform: windows
+          - runs_on: windows-11-arm
+            python_architecture: arm64
+            asset_name: Lumi-Windows-ARM64
+            package_file: Lumi-Windows-ARM64.zip
+            platform: windows
+          - runs_on: ubuntu-22.04
+            python_architecture: x64
+            asset_name: Lumi-Linux-x64
+            package_file: Lumi-Linux-x64.tar.gz
+            platform: linux
+          - runs_on: ubuntu-24.04-arm
+            python_architecture: arm64
+            asset_name: Lumi-Linux-ARM64
+            package_file: Lumi-Linux-ARM64.tar.gz
+            platform: linux
+
+    runs-on: ${{ matrix.runs_on }}
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          architecture: ${{ matrix.python_architecture }}
+
+      - name: Install application and packager
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install .
+          python -m pip install "pyinstaller==6.22.3"
+
+      - name: Build the portable application
+        run: python -m PyInstaller --clean --noconfirm Lumi.spec
+
+      - name: Verify and package Windows build
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        env:
+          PACKAGE_FILE: ${{ matrix.package_file }}
+        run: |
+          if (!(Test-Path "dist/Lumi/Lumi.exe")) {
+            throw "Lumi.exe was not created."
+          }
+          $webPage = Get-ChildItem "dist/Lumi" -Recurse -Filter "index.html" |
+            Where-Object { $_.FullName -match "lumi[\\/]ui[\\/]web" } |
+            Select-Object -First 1
+          if (!$webPage) {
+            throw "The embedded 3D web files are missing from the bundle."
+          }
+          @'
+          LUMI - VERSAO PORTATIL
+
+          Abra Lumi.exe para iniciar o aplicativo.
+          Python nao precisa estar instalado neste computador.
+          Na primeira execucao, mantenha a conexao com a internet ativa.
+          Configure sua chave Groq e seu provedor de voz em Configuracoes.
+          '@ | Set-Content "dist/Lumi/LEIA-ME.txt" -Encoding UTF8
+          @'
+          @echo off
+          start "" "%~dp0Lumi.exe"
+          '@ | Set-Content "dist/Lumi/INICIAR_LUMI.bat" -Encoding ASCII
+          Compress-Archive -Path "dist/Lumi" -DestinationPath "$env:PACKAGE_FILE" -CompressionLevel Optimal
+          if (!(Test-Path "$env:PACKAGE_FILE")) {
+            throw "Windows release archive was not created."
+          }
+
+      - name: Verify and package Linux build
+        if: matrix.platform == 'linux'
+        env:
+          PACKAGE_FILE: ${{ matrix.package_file }}
+        run: |
+          set -euo pipefail
+          test -f dist/Lumi/Lumi
+          web_page="$(find dist/Lumi -path '*/lumi/ui/web/index.html' -print -quit)"
+          test -n "$web_page"
+          printf '%s\n' '#!/usr/bin/env bash' 'set -e' 'cd "$(dirname "$0")"' 'exec ./Lumi "$@"' > dist/Lumi/INICIAR_LUMI.sh
+          cat > dist/Lumi/LEIA-ME.txt <<'EOF'
+          LUMI - VERSAO PORTATIL
+
+          Execute ./INICIAR_LUMI.sh para iniciar o aplicativo.
+          Python nao precisa estar instalado neste computador.
+          Na primeira execucao, mantenha a conexao com a internet ativa.
+          Configure sua chave Groq e seu provedor de voz em Configuracoes.
+          EOF
+          chmod +x dist/Lumi/Lumi dist/Lumi/INICIAR_LUMI.sh
+          tar -C dist -czf "$PACKAGE_FILE" Lumi
+          test -s "$PACKAGE_FILE"
+
+      - name: Upload portable package
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.asset_name }}
+          path: ${{ matrix.package_file }}
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
+
+  publish:
+    name: Publish GitHub Release
+    needs: build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Download all platform packages
+        uses: actions/download-artifact@v4
         with:
-          fetch-depth: 0
-      - name: Create source-only GitHub Release
+          pattern: Lumi-*
+          path: release-assets
+          merge-multiple: true
+
+      - name: Generate checksums
+        working-directory: release-assets
+        run: sha256sum Lumi-* > SHA256SUMS.txt
+
+      - name: Create or update release
         env:
           GH_TOKEN: ${{ github.token }}
-          REQUESTED_TAG: ${{ inputs.tag }}
+          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+          EVENT_NAME: ${{ github.event_name }}
         run: |
-          TAG="${GITHUB_REF_NAME}"
-          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then
-            TAG="$REQUESTED_TAG"
-          fi
+          set -euo pipefail
+          TAG="$RELEASE_TAG"
           if [ -z "$TAG" ] || [ "$TAG" = "main" ]; then
-            echo "A valid version tag is required."
+            echo "Informe uma tag de versão válida, como v1.0.0."
             exit 1
           fi
+
+          echo "Arquivos que serão publicados:"
+          ls -lh release-assets/
+
           if gh release view "$TAG" >/dev/null 2>&1; then
-            echo "Release $TAG already exists; nothing to do."
+            gh release upload "$TAG" release-assets/* --clobber
+          elif [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            gh release create "$TAG" release-assets/* \
+              --target main \
+              --title "Lumi $TAG" \
+              --generate-notes
           else
-            gh release create "$TAG" --target main --title "Lumi $TAG" --generate-notes
+            gh release create "$TAG" release-assets/* \
+              --verify-tag \
+              --title "Lumi $TAG" \
+              --generate-notes
           fi
