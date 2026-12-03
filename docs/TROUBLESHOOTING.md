@@ -19,6 +19,8 @@ Se o comando não funcionar, instale Python 3.11.9 ou superior e habilite a opç
 - Tente executar INICIAR_LUMI.bat para iniciar o mesmo aplicativo.
 - Confira se o Windows colocou o arquivo em quarentena ou exibiu um aviso de segurança. Só execute arquivos baixados do repositório oficial do projeto.
 
+Em Windows 11 ARM64, use o pacote Windows x64 e deixe a emulação x64 do Windows ativada. Windows 10 ARM não oferece suporte à emulação x64.
+
 ## O pacote Linux não inicia
 
 - Extraia o TAR.GZ inteiro.
