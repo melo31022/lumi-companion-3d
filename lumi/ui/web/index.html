@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Lumi 3D View</title>
+  <title>Lumi · Avatar 3D</title>
   <link rel="stylesheet" href="./style.css">
   <script type="importmap">
     {
@@ -16,10 +16,14 @@
   </script>
 </head>
 <body>
-  <div id="loading">Preparando a personagem...</div>
+  <div class="scene-glow"></div>
+  <div id="loading"><span class="loader-dot"></span> Preparando a Lumi...</div>
   <div id="error" hidden></div>
   <canvas id="avatar-canvas"></canvas>
-  <div id="model-label">LUMI · PROTOTYPE AVATAR</div>
+  <div class="scene-caption">
+    <span class="caption-dot"></span>
+    <span id="model-label">LUMI · CUBE HUMAN</span>
+  </div>
   <script type="module" src="./character.js"></script>
 </body>
 </html>
