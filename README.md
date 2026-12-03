@@ -17,21 +17,28 @@
 ## Requirements
 
 - Python 3.11.9+
-- Internet access for the pinned Three.js / three-vrm modules and selected cloud APIs
+- Internet access for dependencies, pinned Three.js / three-vrm modules and selected cloud APIs
 - A Groq API key for AI conversation
 - A Fish Audio or ElevenLabs API key and voice configuration for speech output
 
-## Install and run
+## Easy install on Windows
+
+1. Download the ZIP from the green **Code** button and choose **Download ZIP**.
+2. Extract the ZIP.
+3. Open the extracted folder.
+4. Double-click **INICIAR_LUMI.bat**.
+5. On the first run, the launcher creates its private Python environment and installs the dependencies. Later launches reuse that environment.
+
+The launcher uses the Python installation already available in Windows. It requires Python 3.11.9 or newer and an internet connection for the first installation.
+
+## Manual install
 
 ~~~powershell
-py -3.11 -m venv .venv
-.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-python -m pip install -e ".[dev]"
-python -m lumi
+python -m venv .venv
+.venv\Scripts\python.exe -m pip install --upgrade pip
+.venv\Scripts\python.exe -m pip install -e .
+.venv\Scripts\python.exe -m lumi
 ~~~
-
-If the py launcher is unavailable, run the same commands using the full path to Python 3.11.9 or newer.
 
 ## First launch
 
