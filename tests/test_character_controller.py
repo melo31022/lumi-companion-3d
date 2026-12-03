@@ -36,3 +36,18 @@ def test_missing_vrm_is_ignored(tmp_path):
     controller = CharacterController(view)
     controller.load_vrm(tmp_path / "missing.vrm")
     assert view.fake_page.scripts == []
+
+
+def test_imported_model_is_passed_to_view(tmp_path):
+    model = tmp_path / "character.glb"
+    model.write_bytes(b"model")
+    view = FakeWebView()
+    CharacterController(view).load_model(model)
+    assert "loadModel(" in view.fake_page.scripts[-1]
+    assert model.name in view.fake_page.scripts[-1]
+
+
+def test_reset_restores_builtin_avatar():
+    view = FakeWebView()
+    CharacterController(view).reset_avatar()
+    assert "resetAvatar()" in view.fake_page.scripts[-1]
