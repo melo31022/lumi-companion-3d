@@ -8,14 +8,18 @@ def test_default_settings_include_groq_and_voice_options(tmp_path):
     assert settings["voice_style"] == "natural"
     assert settings["tts_provider"] == "piper"
     assert settings["piper_voice_id"] == "pt_BR-faber-medium"
+    assert settings["custom_context"] == ""
+    assert settings["character_model_path"] == ""
 
 
 def test_save_and_load_settings_filters_unknown_keys(tmp_path):
     store = SettingsStore(tmp_path)
-    store.save({"model": "test-model", "language": "pt-BR", "unknown": "ignored"})
+    store.save({"model": "test-model", "language": "pt-BR", "custom_context": "Friendly tone", "character_model_path": "avatar.glb", "unknown": "ignored"})
     loaded = store.load()
     assert loaded["model"] == "test-model"
     assert loaded["language"] == "pt-BR"
+    assert loaded["custom_context"] == "Friendly tone"
+    assert loaded["character_model_path"] == "avatar.glb"
     assert "unknown" not in loaded
 
 
