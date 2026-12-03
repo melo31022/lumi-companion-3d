@@ -7,8 +7,8 @@ O workflow **Source Release** cria uma GitHub Release sem anexar executáveis, i
 1. Abra a aba **Actions** do repositório.
 2. Selecione o workflow **Source Release**.
 3. Clique em **Run workflow**.
-4. Escolha a branch \`main\`.
-5. Para a primeira versão, mantenha a tag \`v1.0.0\`.
+4. Escolha a branch `main`.
+5. Para a primeira versão, mantenha a tag `v1.0.0`.
 6. Execute o workflow e confira a aba **Releases**.
 
 Se uma release com a mesma tag já existir, o workflow não cria outra.
@@ -22,7 +22,7 @@ git tag v1.0.0
 git push origin v1.0.0
 ~~~
 
-Para versões seguintes, use a próxima tag semântica, por exemplo \`v1.0.1\`.
+Para versões seguintes, use a próxima tag semântica, por exemplo `v1.0.1`.
 
 ## Arquivos gerados pelo GitHub
 
