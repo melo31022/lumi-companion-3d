@@ -332,10 +332,10 @@ async function loadVRM(url) {
 
 function resetAvatar() {
   releaseAvatar(avatar, vrm);
-  avatar = createPrototype();
   vrm = null;
   mixer = null;
   parts = null;
+  avatar = createPrototype();
   scene.add(avatar);
   errorBox.hidden = true;
   label.textContent = "LUMI · CUBE HUMAN";
