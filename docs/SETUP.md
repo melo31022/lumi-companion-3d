@@ -1,26 +1,21 @@
 # Setup on Windows
 
-## Python version
+## Easiest method
 
-Install Python **3.11.9 or newer** for your Windows architecture. The application is Python-first and relies on PySide6 wheels for the desktop UI.
+1. Download the repository ZIP and extract it.
+2. Open the extracted folder.
+3. Double-click INICIAR_LUMI.bat.
+4. The first run creates a .venv folder, installs the dependencies and opens the app. Later runs reuse the environment and check the installed package.
 
-## Installation
+The launcher requires Python 3.11.9 or newer and internet access. If Python is installed but the launcher says it cannot find it, make sure the Python installation's PATH option is enabled.
 
-Open PowerShell in the extracted source folder:
-
-~~~powershell
-py -3.11 -m venv .venv
-.venv\Scripts\Activate.ps1
-python -m pip install --upgrade pip
-python -m pip install -e ".[dev]"
-python -m lumi
-~~~
-
-If PowerShell blocks activation, run the environment's Python directly:
+## Manual method
 
 ~~~powershell
-.\.venv\Scripts\python.exe -m pip install -e ".[dev]"
-.\.venv\Scripts\python.exe -m lumi
+python -m venv .venv
+.venv\Scripts\python.exe -m pip install --upgrade pip
+.venv\Scripts\python.exe -m pip install -e .
+.venv\Scripts\python.exe -m lumi
 ~~~
 
 ## API setup
@@ -32,3 +27,7 @@ The Groq model name must match a model currently enabled for your account. The i
 ## VRM setup
 
 Place your own compatible character model at lumi/assets/characters/custom/character.vrm and restart Lumi. Large or complex avatars may reduce performance on low-memory devices; use an optimized model and textures.
+
+## If the launcher stops
+
+The launcher leaves its terminal open when it reports an error. Take a screenshot of the full message and share it when asking for help. Do not paste API keys in screenshots.
