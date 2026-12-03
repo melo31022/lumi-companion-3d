@@ -1,18 +1,22 @@
-# Character models
+# Modelos de personagem
 
-## Automatic test character
+## Avatar de teste automático
 
-If no custom model is present, Lumi generates a lightweight procedural avatar in the 3D viewport. It is intended to verify camera framing, rendering, expression changes and speaking animation while a finished model is not yet available.
+Quando nenhum modelo personalizado é encontrado, a Lumi cria um avatar 3D procedural dentro do visualizador. Ele é formado por geometrias simples e serve para testar:
 
-## Install a VRM character
+- A janela e a câmera 3D.
+- A comunicação entre Python e o visualizador.
+- As mudanças de emoção.
+- O movimento aproximado da boca durante a reprodução de voz.
 
-1. Obtain a VRM model that you are permitted to use.
-2. Make sure the file is a valid VRM 0.x or VRM 1.0 model.
-3. Rename the file to character.vrm.
-4. Place it in lumi/assets/characters/custom/.
-5. Restart Lumi.
+Esse avatar é provisório e não representa o visual anime final planejado.
 
-The expected path is:
+## Adicionar um modelo VRM
+
+1. Obtenha um modelo VRM que você tenha permissão para usar.
+2. Confira se o arquivo é compatível com VRM 0.x ou VRM 1.0.
+3. Renomeie o arquivo para \`character.vrm\`.
+4. Coloque-o nesta pasta do projeto:
 
 ~~~text
 lumi/
@@ -22,10 +26,18 @@ lumi/
             └── character.vrm
 ~~~
 
-The project does not include a third-party character model. Users are responsible for complying with the model creator's license.
+5. Feche e abra a Lumi novamente.
 
-## Expressions and lip sync
+O projeto não distribui modelos de personagem de terceiros. Confira a licença do modelo e as permissões do criador antes de utilizá-lo.
 
-The shared character API exposes semantic emotions: neutral, happy, sad, angry, surprised and thinking. VRM models may not implement every expression. Lumi applies a best-effort mapping to VRM expression presets and keeps the application functional when a preset is absent.
+## Emoções e movimento da boca
 
-Speaking animation uses VRM's aa mouth preset when available. The procedural test avatar uses a simple animated mouth scale. This is visual lip-sync approximation, not phoneme-accurate facial animation.
+O controlador trabalha com estas emoções: \`neutral\`, \`happy\`, \`sad\`, \`angry\`, \`surprised\` e \`thinking\`.
+
+Nem todo VRM implementa todas as expressões. O visualizador tenta associar as emoções aos presets disponíveis; por isso, o resultado pode variar entre modelos.
+
+Durante a fala, o visualizador tenta usar o preset de boca \`aa\`. A sincronização atual é aproximada, não uma animação labial precisa por fonema.
+
+## Desempenho
+
+Em computadores com memória ou GPU limitadas, prefira modelos leves, texturas otimizadas e poucos acessórios. O visualizador usa Three.js dentro do Qt WebEngine e carrega os módulos JavaScript de um CDN.
