@@ -141,7 +141,6 @@ jobs:
 
   publish:
     name: Publish GitHub Release
-    if: github.event_name == 'workflow_dispatch'
     needs: build
     runs-on: ubuntu-latest
     steps:
@@ -159,12 +158,15 @@ jobs:
       - name: Create or update release
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+          RELEASE_TAG: ${{ inputs.tag }}
           EVENT_NAME: ${{ github.event_name }}
         run: |
           set -euo pipefail
           TAG="$RELEASE_TAG"
-          if [ -z "$TAG" ] || [ "$TAG" = "main" ]; then
+          if [ -z "$TAG" ]; then
+            TAG="v1.0.0"
+          fi
+          if [ "$TAG" = "main" ]; then
             echo "Informe uma tag de versão válida, como v1.0.0."
             exit 1
           fi
