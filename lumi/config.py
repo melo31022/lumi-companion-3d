@@ -13,6 +13,7 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "temperature": 0.8,
     "max_tokens": 700,
     "voice_enabled": True,
+    "voice_style": "energetic",
     "tts_provider": "fish_audio",
     "language": "auto",
     "fish_model": "s2.1-pro",
@@ -79,5 +80,4 @@ class SettingsStore:
         try:
             self.secrets_path.chmod(0o600)
         except OSError:
-            # Windows does not implement POSIX permission bits in the same way.
             pass
