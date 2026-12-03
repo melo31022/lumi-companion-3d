@@ -15,6 +15,7 @@
 ## Preparação de pacotes portáteis
 
 - Adicionado empacotamento com PyInstaller em modo pasta (onedir).
-- Adicionados builds Windows x64, Windows ARM64, Linux x64 e Linux ARM64.
+- Adicionados builds Windows x64, Linux x64 e Linux ARM64.
 - Adicionado carregamento de VRM pela pasta de dados do usuário, para funcionar também nos pacotes portáteis.
 - Adicionados checksums SHA-256 aos releases.
+- Windows 11 ARM64 utiliza o pacote x64 via emulação; build nativo Windows ARM64 indisponível com a dependência atual do Qt WebEngine.
