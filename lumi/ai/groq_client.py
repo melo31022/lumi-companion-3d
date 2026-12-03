@@ -8,10 +8,18 @@ class GroqClient:
 
     endpoint = "https://api.groq.com/openai/v1/chat/completions"
 
-    def __init__(self, api_key: str, model: str, temperature: float = 0.8,
-                 max_tokens: int = 700, timeout: float = 60.0) -> None:
+    def __init__(
+        self,
+        api_key: str,
+        model: str,
+        temperature: float = 0.8,
+        max_tokens: int = 700,
+        timeout: float = 60.0,
+    ) -> None:
         if not api_key.strip():
             raise ValueError("Configure sua GROQ_API_KEY nas configurações.")
+        if not model.strip():
+            raise ValueError("Informe um identificador de modelo Groq.")
         self.api_key = api_key.strip()
         self.model = model.strip()
         self.temperature = float(temperature)
@@ -27,7 +35,8 @@ class GroqClient:
             "model": self.model,
             "messages": messages,
             "temperature": self.temperature,
-            "max_tokens": self.max_tokens,
+            "max_completion_tokens": self.max_tokens,
+            "reasoning_effort": "low",
             "response_format": {"type": "json_object"},
         }
         with httpx.Client(timeout=self.timeout) as client:
@@ -37,7 +46,13 @@ class GroqClient:
                 if "response_format" in body or "json_object" in body:
                     payload.pop("response_format", None)
                     response = client.post(self.endpoint, headers=headers, json=payload)
-            response.raise_for_status()
+            try:
+                response.raise_for_status()
+            except httpx.HTTPStatusError as exc:
+                details = exc.response.text[:600]
+                raise RuntimeError(
+                    f"Groq retornou HTTP {exc.response.status_code}: {details}"
+                ) from exc
             data = response.json()
 
         try:

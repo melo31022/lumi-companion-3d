@@ -19,6 +19,12 @@ class TTSProvider:
         raise NotImplementedError
 
 
+def _audio_target() -> Path:
+    target_dir = get_data_dir() / "audio-cache"
+    target_dir.mkdir(parents=True, exist_ok=True)
+    return target_dir / f"lumi-{uuid.uuid4().hex}.mp3"
+
+
 class FishAudioProvider(TTSProvider):
     endpoint = "https://api.fish.audio/v1/tts"
 
@@ -35,18 +41,12 @@ class FishAudioProvider(TTSProvider):
             "Content-Type": "application/json",
             "model": settings.get("fish_model", "s2.1-pro"),
         }
-        return self._request(self.endpoint, headers, payload)
-
-    @staticmethod
-    def _request(endpoint: str, headers: dict, payload: dict) -> Path:
         with httpx.Client(timeout=120.0) as client:
-            response = client.post(endpoint, headers=headers, json=payload)
+            response = client.post(self.endpoint, headers=headers, json=payload)
             response.raise_for_status()
         if not response.content:
-            raise TTSProviderError("O provedor TTS retornou áudio vazio.")
-        target_dir = get_data_dir() / "audio-cache"
-        target_dir.mkdir(parents=True, exist_ok=True)
-        target = target_dir / f"lumi-{uuid.uuid4().hex}.mp3"
+            raise TTSProviderError("O Fish Audio retornou áudio vazio.")
+        target = _audio_target()
         target.write_bytes(response.content)
         return target
 
@@ -62,6 +62,13 @@ class ElevenLabsProvider(TTSProvider):
         if not voice_id:
             raise TTSProviderError("Informe o Voice ID da ElevenLabs nas configurações.")
 
+        style = settings.get("voice_style", "energetic")
+        voice_profiles = {
+            "energetic": {"stability": 0.35, "style": 0.75},
+            "natural": {"stability": 0.52, "style": 0.45},
+            "soft": {"stability": 0.72, "style": 0.25},
+        }
+        profile = voice_profiles.get(style, voice_profiles["energetic"])
         url = f"{self.base_url}/{voice_id}"
         headers = {
             "xi-api-key": api_key,
@@ -72,9 +79,9 @@ class ElevenLabsProvider(TTSProvider):
             "text": text,
             "model_id": settings.get("elevenlabs_model", "eleven_multilingual_v2"),
             "voice_settings": {
-                "stability": 0.42,
+                "stability": profile["stability"],
                 "similarity_boost": 0.78,
-                "style": 0.60,
+                "style": profile["style"],
                 "use_speaker_boost": True,
             },
         }
@@ -83,10 +90,7 @@ class ElevenLabsProvider(TTSProvider):
             response.raise_for_status()
         if not response.content:
             raise TTSProviderError("A ElevenLabs retornou áudio vazio.")
-
-        target_dir = get_data_dir() / "audio-cache"
-        target_dir.mkdir(parents=True, exist_ok=True)
-        target = target_dir / f"lumi-{uuid.uuid4().hex}.mp3"
+        target = _audio_target()
         target.write_bytes(response.content)
         return target
 

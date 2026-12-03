@@ -1,16 +1,14 @@
-import json
-
 from lumi.config import DEFAULT_SETTINGS, SettingsStore
 
 
-def test_default_settings_include_groq_model(tmp_path):
-    store = SettingsStore(tmp_path)
-    settings = store.load()
+def test_default_settings_include_groq_and_voice_options(tmp_path):
+    settings = SettingsStore(tmp_path).load()
     assert settings["model"] == DEFAULT_SETTINGS["model"]
     assert settings["voice_enabled"] is True
+    assert settings["voice_style"] == "energetic"
 
 
-def test_save_and_load_settings(tmp_path):
+def test_save_and_load_settings_filters_unknown_keys(tmp_path):
     store = SettingsStore(tmp_path)
     store.save({"model": "test-model", "language": "pt-BR", "unknown": "ignored"})
     loaded = store.load()
@@ -19,8 +17,16 @@ def test_save_and_load_settings(tmp_path):
     assert "unknown" not in loaded
 
 
-def test_secrets_are_saved_outside_repository_and_round_trip(tmp_path):
+def test_secrets_are_saved_outside_settings_json(tmp_path):
     store = SettingsStore(tmp_path)
     store.save_secrets({"GROQ_API_KEY": "test-key"})
     assert store.load_secrets()["GROQ_API_KEY"] == "test-key"
-    assert json.loads(store.settings_path.read_text(encoding="utf-8")) == {}
+    assert store.secrets_path.exists()
+    assert not store.settings_path.exists()
+
+
+def test_blank_secret_removes_existing_key(tmp_path):
+    store = SettingsStore(tmp_path)
+    store.save_secrets({"GROQ_API_KEY": "test-key"})
+    store.save_secrets({"GROQ_API_KEY": ""})
+    assert "GROQ_API_KEY" not in store.load_secrets()

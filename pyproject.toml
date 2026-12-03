@@ -26,6 +26,10 @@ lumi = "lumi.main:main"
 where = ["."]
 include = ["lumi*"]
 
+[tool.setuptools.package-data]
+"lumi.ui" = ["web/*.html", "web/*.css", "web/*.js"]
+"lumi" = ["assets/characters/custom/*.md"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 python_files = ["test_*.py"]
