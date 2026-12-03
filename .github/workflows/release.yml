@@ -214,14 +214,9 @@ jobs:
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release delete-asset "$TAG" "Lumi-Windows-ARM64.zip" --yes 2>/dev/null || true
             gh release upload "$TAG" release-assets/* --clobber
-          elif [ "$EVENT_NAME" = "workflow_dispatch" ]; then
-            gh release create "$TAG" release-assets/* \
-              --target main \
-              --title "Lumi $TAG" \
-              --generate-notes
           else
             gh release create "$TAG" release-assets/* \
-              --verify-tag \
+              --target main \
               --title "Lumi $TAG" \
               --generate-notes
           fi
