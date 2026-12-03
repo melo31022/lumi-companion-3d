@@ -32,7 +32,7 @@ A **Lumi** é um aplicativo desktop em Python com uma personagem 3D em estilo an
 ### Requisitos
 
 - Windows 10 ou 11.
-- Python **3.11.9 ou superior**, instalado e disponível pelo comando \`python\`.
+- Python **3.11.9 ou superior**, instalado e disponível pelo comando `python`.
 - Conexão com a internet durante a instalação e para usar Groq, TTS e carregar os módulos 3D do CDN.
 
 O Qt publica pacotes para Windows ARM64, mas a aplicação ainda precisa de validação gráfica no dispositivo ARM específico. O CI do projeto verifica a instalação e os testes em Linux; ele não substitui um teste no Windows do usuário.
@@ -48,7 +48,7 @@ Na janela da Lumi, abra **Configurações**.
 ### 1. Groq
 
 - Cole sua Groq API Key no campo correspondente.
-- Confira o identificador do modelo. O valor inicial é \`openai/gpt-oss-120b\`; troque-o caso esse modelo não esteja disponível na sua conta.
+- Confira o identificador do modelo. O valor inicial é `openai/gpt-oss-120b`; troque-o caso esse modelo não esteja disponível na sua conta.
 - Escolha o idioma automático ou um idioma específico.
 
 A chave é armazenada na pasta local de dados da Lumi, fora do repositório.
@@ -71,16 +71,16 @@ A qualidade, o idioma, os limites e eventuais custos dependem da conta, da voz e
 A personagem provisória é criada automaticamente. Para testar um modelo seu:
 
 1. Use um arquivo VRM 0.x ou VRM 1.0 que você tenha permissão para utilizar.
-2. Renomeie o arquivo para \`character.vrm\`.
+2. Renomeie o arquivo para `character.vrm`.
 3. Coloque-o em:
 
-\`\`\`text
+```text
 lumi/
 └── assets/
     └── characters/
         └── custom/
             └── character.vrm
-\`\`\`
+```
 
 4. Feche e abra a Lumi novamente.
 
@@ -92,21 +92,21 @@ A Lumi salva as mensagens recentes no banco de dados local e inclui uma memória
 
 | Comando | O que faz |
 | --- | --- |
-| \`/remember texto\` | Salva uma nota para conversas futuras. |
-| \`/memories\` | Mostra as notas salvas. |
-| \`/clear\` | Apaga o histórico de mensagens, mantendo as notas salvas. |
+| `/remember texto` | Salva uma nota para conversas futuras. |
+| `/memories` | Mostra as notas salvas. |
+| `/clear` | Apaga o histórico de mensagens, mantendo as notas salvas. |
 
-A memória não é uma gravação automática de tudo que você diz. Use \`/remember\` para registrar uma informação.
+A memória não é uma gravação automática de tudo que você diz. Use `/remember` para registrar uma informação.
 
 ## Dados locais e privacidade
 
 No Windows, configurações, chaves, histórico e áudio temporário ficam na pasta de dados do usuário, normalmente:
 
-\`\`\`text
-%APPDATA%\\Lumi
-\`\`\`
+```text
+%APPDATA%\Lumi
+```
 
-As chaves ficam em um arquivo local \`.env\`. Não compartilhe esse arquivo, a pasta de dados ou capturas que revelem suas chaves. As mensagens enviadas à Groq e ao provedor TTS selecionado são processadas pelos respectivos serviços.
+As chaves ficam em um arquivo local `.env`. Não compartilhe esse arquivo, a pasta de dados ou capturas que revelem suas chaves. As mensagens enviadas à Groq e ao provedor TTS selecionado são processadas pelos respectivos serviços.
 
 ## Documentação
 
@@ -120,7 +120,7 @@ As chaves ficam em um arquivo local \`.env\`. Não compartilhe esse arquivo, a p
 
 ## Desenvolvimento
 
-As etapas ficam em branches separadas, e a versão consolidada fica em \`main\`. Consulte [docs/BRANCHES.md](docs/BRANCHES.md) para ver o escopo de cada uma.
+As etapas ficam em branches separadas, e a versão consolidada fica em `main`. Consulte [docs/BRANCHES.md](docs/BRANCHES.md) para ver o escopo de cada uma.
 
 Para instalação manual:
 
