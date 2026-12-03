@@ -1,17 +1,28 @@
 # Publicar uma versão
 
-O workflow **Source Release** cria uma GitHub Release sem anexar executáveis, instaladores ou outros binários. O GitHub gera automaticamente os arquivos-fonte para cada tag.
+O workflow **Build and Publish Release** compila quatro pacotes portáteis e publica os arquivos como assets de uma GitHub Release.
+
+## Pacotes gerados
+
+| Asset | Plataforma-alvo |
+| --- | --- |
+| Lumi-Windows-x64.zip | Windows 10/11 x64 |
+| Lumi-Windows-ARM64.zip | Windows 11 ARM64 |
+| Lumi-Linux-x64.tar.gz | Linux x64, glibc 2.34+ |
+| Lumi-Linux-ARM64.tar.gz | Linux ARM64, glibc 2.39+ |
+
+O pacote Windows contém Lumi.exe e um iniciador BAT. O pacote Linux contém o executável Lumi e INICIAR_LUMI.sh. Os pacotes incluem o runtime Python e as dependências, então o usuário final não precisa instalar Python.
 
 ## Publicar pelo site do GitHub
 
-1. Abra a aba **Actions** do repositório.
-2. Selecione o workflow **Source Release**.
-3. Clique em **Run workflow**.
-4. Escolha a branch `main`.
-5. Para a primeira versão, mantenha a tag `v1.0.0`.
-6. Execute o workflow e confira a aba **Releases**.
+1. Abra a aba Actions do repositório.
+2. Selecione Build and Publish Release.
+3. Clique em Run workflow.
+4. Escolha a branch main.
+5. Informe a tag da versão. Para a primeira publicação, use v1.0.0.
+6. Execute o workflow.
 
-Se uma release com a mesma tag já existir, o workflow não cria outra.
+O GitHub compilará Windows x64, Windows ARM64, Linux x64 e Linux ARM64. A etapa de publicação só será executada se todas as quatro compilações forem concluídas. Os arquivos e os checksums SHA-256 aparecerão na página Releases.
 
 ## Publicar usando Git
 
@@ -22,13 +33,8 @@ git tag v1.0.0
 git push origin v1.0.0
 ~~~
 
-Para versões seguintes, use a próxima tag semântica, por exemplo `v1.0.1`.
+Para versões seguintes, use a próxima tag semântica, por exemplo v1.0.1.
 
 ## Arquivos gerados pelo GitHub
 
-O workflow não envia nenhum asset binário. O GitHub oferece automaticamente:
-
-- **Source code (zip)**.
-- **Source code (tar.gz)**.
-
-O TAR.GZ é um arquivo-fonte automático do GitHub; não é um executável nem um asset anexado pelo projeto. As configurações padrão de Releases não permitem ocultar apenas esse arquivo automático.
+A Release contém os quatro pacotes listados acima e SHA256SUMS.txt. O GitHub também gera automaticamente Source code (zip) e Source code (tar.gz) para a tag. Esses dois arquivos automáticos são arquivos-fonte, não executáveis.
