@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "lumi-companion-3d"
 version = "1.0.0"
-description = "A Python desktop AI companion with a replaceable anime-style 3D avatar."
+description = "Companheira virtual 3D em Python com avatar anime substituível."
 readme = "README.md"
 requires-python = ">=3.11.9"
 license = { text = "MIT" }
