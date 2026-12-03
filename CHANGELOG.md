@@ -1,10 +1,20 @@
 # Histórico de alterações
 
+## 1.0.2
+
+- Substituído o avatar oval provisório por um personagem humanoide cúbico completo, com cabeça, cabelo, rosto, roupa, braços, mãos, pernas e calçados.
+- Adicionadas animações leves de idle, gestos, piscadas, expressões e movimento da boca.
+- Reformulada a interface desktop: hierarquia visual, painel de personagem, cabeçalho, chat, balões, status e campo de mensagem.
+- Adicionado Piper TTS local para português brasileiro, sem API Key e sem quota de requisições remotas.
+- Adicionado download automático e cache local das vozes Piper pt-BR.
+- Mantidos Fish Audio e ElevenLabs como alternativas online.
+- Personalidade revisada: companheira fictícia de 19 anos, espontânea e amigável, sem presumir gênero ou idade da pessoa usuária.
+
 ## 1.0.1
 
 - Removido o pacote Linux ARM64 da matriz de publicação.
-- Reduzida a carga do avatar 3D em GPUs integradas: renderização limitada a 30 FPS, antialiasing desativado e resolução interna limitada.
-- Limitado o cache de áudio temporário para evitar acúmulo indefinido de arquivos.
+- Reduzida a carga do avatar 3D em GPUs integradas.
+- Limitado o cache temporário de áudio.
 - Revisados README, instalação, solução de problemas e instruções de release.
 
 ## 1.0.0
@@ -18,11 +28,3 @@
 - Reprodução de áudio e movimento aproximado da boca.
 - Inicializador de Windows com dois cliques.
 - Testes automatizados, documentação e workflow de release.
-
-## Preparação de pacotes portáteis
-
-- Adicionado empacotamento com PyInstaller em modo pasta (onedir).
-- Adicionados builds Windows x64, Linux x64 e Linux ARM64 na versão inicial.
-- Adicionado carregamento de VRM pela pasta de dados do usuário, para funcionar também nos pacotes portáteis.
-- Adicionados checksums SHA-256 aos releases.
-- Windows 11 ARM64 utiliza o pacote x64 via emulação; build nativo Windows ARM64 indisponível com a dependência atual do Qt WebEngine.
