@@ -31,9 +31,9 @@ from lumi.workers import FunctionWorker
 class MainWindow(QMainWindow):
     def __init__(self) -> None:
         super().__init__()
-        self.setWindowTitle("Lumi — AI Companion 3D")
-        self.resize(1180, 760)
-        self.setMinimumSize(900, 600)
+        self.setWindowTitle("Lumi · Companheira virtual")
+        self.resize(1280, 820)
+        self.setMinimumSize(980, 680)
 
         self.settings_store = SettingsStore()
         self.memory = MemoryStore()
@@ -46,96 +46,148 @@ class MainWindow(QMainWindow):
         self.media_player.playbackStateChanged.connect(self._audio_state_changed)
         self._audio_path: Path | None = None
 
-        root = QWidget()
-        outer = QHBoxLayout(root)
-        outer.setContentsMargins(18, 18, 18, 18)
-        outer.setSpacing(14)
+        central = QWidget()
+        page = QVBoxLayout(central)
+        page.setContentsMargins(22, 18, 22, 22)
+        page.setSpacing(16)
+
+        topbar = QHBoxLayout()
+        topbar.setSpacing(12)
+        brand = QLabel("LUMI")
+        brand.setObjectName("Brand")
+        descriptor = QLabel("YOUR LITTLE CORNER OF THE INTERNET")
+        descriptor.setObjectName("Eyebrow")
+        topbar.addWidget(brand)
+        topbar.addWidget(descriptor)
+        topbar.addStretch(1)
+        self.settings_button = QPushButton("⚙  Configurações")
+        self.settings_button.setObjectName("GhostButton")
+        self.settings_button.clicked.connect(self._open_settings)
+        topbar.addWidget(self.settings_button)
+        page.addLayout(topbar)
+
+        content = QHBoxLayout()
+        content.setSpacing(16)
 
         self.character_panel = QFrame()
-        self.character_panel.setObjectName("Panel")
+        self.character_panel.setObjectName("AvatarPanel")
         character_layout = QVBoxLayout(self.character_panel)
-        character_layout.setContentsMargins(12, 12, 12, 12)
+        character_layout.setContentsMargins(16, 16, 16, 14)
+        character_layout.setSpacing(10)
 
-        header = QHBoxLayout()
-        brand = QLabel("LUMI")
-        brand.setObjectName("Title")
-        tag = QLabel("AI COMPANION")
-        tag.setObjectName("Subtitle")
-        header.addWidget(brand)
-        header.addStretch(1)
-        header.addWidget(tag)
-        character_layout.addLayout(header)
+        avatar_header = QHBoxLayout()
+        avatar_titles = QVBoxLayout()
+        avatar_kicker = QLabel("YOUR COMPANION")
+        avatar_kicker.setObjectName("Eyebrow")
+        avatar_name = QLabel("Lumi")
+        avatar_name.setObjectName("Title")
+        avatar_titles.addWidget(avatar_kicker)
+        avatar_titles.addWidget(avatar_name)
+        avatar_header.addLayout(avatar_titles)
+        avatar_header.addStretch(1)
+        self.avatar_state = QLabel("●  ONLINE")
+        self.avatar_state.setObjectName("StatusPill")
+        avatar_header.addWidget(self.avatar_state)
+        character_layout.addLayout(avatar_header)
 
         self.character_view = CharacterView()
-        self.character_view.setMinimumWidth(360)
+        self.character_view.setMinimumWidth(340)
         self.character_view.setSizePolicy(
             QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding
         )
         self.character_view.loadFinished.connect(self.character_view.load_custom_character)
         character_layout.addWidget(self.character_view, 1)
 
-        self.status_label = QLabel("Avatar procedural · VRM opcional")
+        character_footer = QHBoxLayout()
+        self.status_label = QLabel("Pronta para conversar")
         self.status_label.setObjectName("Subtitle")
         self.status_label.setWordWrap(True)
-        character_layout.addWidget(self.status_label)
+        character_footer.addWidget(self.status_label, 1)
+        self.voice_button = QPushButton("Voz ligada" if self.voice_enabled else "Voz desligada")
+        self.voice_button.setObjectName("GhostButton")
+        self.voice_button.clicked.connect(self._toggle_voice)
+        character_footer.addWidget(self.voice_button)
+        character_layout.addLayout(character_footer)
 
         self.chat_panel = QFrame()
         self.chat_panel.setObjectName("Panel")
         chat_layout = QVBoxLayout(self.chat_panel)
-        chat_layout.setContentsMargins(16, 16, 16, 16)
-        chat_layout.setSpacing(10)
+        chat_layout.setContentsMargins(18, 18, 18, 16)
+        chat_layout.setSpacing(14)
 
-        top = QHBoxLayout()
-        titles = QVBoxLayout()
+        chat_header = QHBoxLayout()
+        chat_titles = QVBoxLayout()
         chat_title = QLabel("Conversa")
         chat_title.setObjectName("Title")
-        chat_subtitle = QLabel("Lumi · personalidade energética")
+        chat_subtitle = QLabel("Um papo tranquilo, sem formalidade.")
         chat_subtitle.setObjectName("Subtitle")
-        titles.addWidget(chat_title)
-        titles.addWidget(chat_subtitle)
-        self.settings_button = QPushButton("Configurações")
-        self.settings_button.clicked.connect(self._open_settings)
-        top.addLayout(titles, 1)
-        top.addWidget(self.settings_button)
-        chat_layout.addLayout(top)
+        chat_titles.addWidget(chat_title)
+        chat_titles.addWidget(chat_subtitle)
+        chat_header.addLayout(chat_titles, 1)
+        self.clear_button = QPushButton("Limpar")
+        self.clear_button.setObjectName("GhostButton")
+        self.clear_button.clicked.connect(self._clear_history)
+        chat_header.addWidget(self.clear_button)
+        chat_layout.addLayout(chat_header)
 
         self.transcript = QTextBrowser()
         self.transcript.setOpenExternalLinks(False)
         self.transcript.setPlaceholderText("Suas mensagens aparecerão aqui.")
+        self.transcript.setStyleSheet(
+            "QTextBrowser { background: transparent; border: 0; padding: 4px; }"
+        )
         chat_layout.addWidget(self.transcript, 1)
 
         composer = QHBoxLayout()
+        composer.setSpacing(10)
         self.message_input = QLineEdit()
-        self.message_input.setPlaceholderText("Escreva uma mensagem...")
+        self.message_input.setMinimumHeight(46)
+        self.message_input.setPlaceholderText("Escreva uma mensagem para a Lumi...")
         self.message_input.returnPressed.connect(self._send_message)
-        self.send_button = QPushButton("Enviar")
+        self.send_button = QPushButton("Enviar  ➤")
+        self.send_button.setObjectName("SendButton")
         self.send_button.clicked.connect(self._send_message)
         composer.addWidget(self.message_input, 1)
         composer.addWidget(self.send_button)
         chat_layout.addLayout(composer)
 
-        footer = QHBoxLayout()
-        self.voice_button = QPushButton()
-        self.voice_button.clicked.connect(self._toggle_voice)
-        self.clear_button = QPushButton("Limpar conversa")
-        self.clear_button.clicked.connect(self._clear_history)
-        footer.addWidget(self.voice_button)
-        footer.addStretch(1)
-        footer.addWidget(self.clear_button)
-        chat_layout.addLayout(footer)
+        hint = QLabel("ENTER PARA ENVIAR  ·  /remember para salvar uma lembrança")
+        hint.setObjectName("Hint")
+        chat_layout.addWidget(hint)
 
-        outer.addWidget(self.character_panel, 6)
-        outer.addWidget(self.chat_panel, 5)
-        self.setCentralWidget(root)
-        self._update_voice_button()
+        content.addWidget(self.character_panel, 5)
+        content.addWidget(self.chat_panel, 6)
+        page.addLayout(content, 1)
+        self.setCentralWidget(central)
+
         self._restore_transcript()
+        if not self.memory.recent_transcript(limit=1):
+            self._append_message(
+                "assistant",
+                "Oi! Eu sou a Lumi. Pode puxar assunto, contar como foi seu dia ou pedir ajuda com alguma coisa."
+            )
 
     def _append_message(self, role: str, content: str) -> None:
         safe = escape(content).replace("\n", "<br>")
         if role == "user":
-            self.transcript.append(f"<p><b style='color:#bdaeff'>Você</b><br>{safe}</p>")
+            html = (
+                "<table width='100%' cellspacing='0' cellpadding='0'><tr><td align='right'>"
+                "<table cellspacing='0' cellpadding='11' style='background-color:#3b3150; "
+                "border-radius:13px;'><tr><td>"
+                f"<span style='color:#d9c9f3;font-size:9pt;font-weight:600'>VOCÊ</span><br>"
+                f"<span style='color:#ffffff'>{safe}</span>"
+                "</td></tr></table></td></tr></table><br>"
+            )
         else:
-            self.transcript.append(f"<p><b style='color:#a98df9'>Lumi</b><br>{safe}</p>")
+            html = (
+                "<table width='100%' cellspacing='0' cellpadding='0'><tr><td align='left'>"
+                "<table cellspacing='0' cellpadding='11' style='background-color:#262330; "
+                "border-radius:13px;'><tr><td>"
+                "<span style='color:#c6afe9;font-size:9pt;font-weight:600'>LUMI</span><br>"
+                f"<span style='color:#eeeaf6'>{safe}</span>"
+                "</td></tr></table></td></tr></table><br>"
+            )
+        self.transcript.append(html)
 
     def _restore_transcript(self) -> None:
         for item in self.memory.recent_transcript(limit=40):
@@ -153,7 +205,7 @@ class MainWindow(QMainWindow):
             if note:
                 self.memory.remember(note)
                 self._append_message("user", text)
-                self._append_message("assistant", "Guardei essa informação para conversas futuras.")
+                self._append_message("assistant", "Anotado. Vou considerar isso nas próximas conversas.")
             return
         if text == "/memories":
             saved = self.memory.memories()
@@ -167,7 +219,8 @@ class MainWindow(QMainWindow):
         self._append_message("user", text)
         self.send_button.setEnabled(False)
         self.message_input.setEnabled(False)
-        self.status_label.setText("Lumi está pensando...")
+        self.status_label.setText("Pensando...")
+        self.avatar_state.setText("●  THINKING")
         self.character_view.set_emotion("thinking")
 
         service = ChatService(self.settings_store, self.memory)
@@ -181,7 +234,8 @@ class MainWindow(QMainWindow):
         message = result["message"]
         self._append_message("assistant", message)
         self.character_view.set_emotion(result.get("emotion", "neutral"))
-        self.status_label.setText("Lumi está pronta para conversar.")
+        self.status_label.setText("Pronta para conversar")
+        self.avatar_state.setText("●  ONLINE")
         if self.voice_enabled:
             self._speak(message)
 
@@ -191,7 +245,8 @@ class MainWindow(QMainWindow):
             f"Não consegui responder agora: {error}\nConfira a API Key, o modelo e sua conexão."
         )
         self.character_view.set_emotion("sad")
-        self.status_label.setText("Não foi possível concluir a solicitação.")
+        self.status_label.setText("Não foi possível concluir")
+        self.avatar_state.setText("●  ERROR")
 
     def _worker_finished(self) -> None:
         self.send_button.setEnabled(True)
@@ -202,7 +257,7 @@ class MainWindow(QMainWindow):
     def _speak(self, text: str) -> None:
         if self.voice_worker and self.voice_worker.isRunning():
             return
-        self.status_label.setText("Preparando a voz da Lumi...")
+        self.status_label.setText("Preparando a voz...")
         manager = VoiceManager(self.settings_store)
         self.voice_worker = FunctionWorker(lambda: manager.synthesize(text), self)
         self.voice_worker.succeeded.connect(self._play_audio)
@@ -215,11 +270,13 @@ class MainWindow(QMainWindow):
         self.media_player.setSource(QUrl.fromLocalFile(str(self._audio_path)))
         self.media_player.play()
         self.character_view.set_talking(True)
-        self.status_label.setText("Lumi está falando...")
+        self.status_label.setText("Falando...")
+        self.avatar_state.setText("●  SPEAKING")
 
     def _voice_error(self, error: str) -> None:
         self.character_view.set_talking(False)
-        self.status_label.setText(f"Resposta em texto pronta; voz indisponível: {error}")
+        self.status_label.setText(f"Texto pronto · voz indisponível: {error}")
+        self.avatar_state.setText("●  ONLINE")
 
     def _voice_worker_finished(self) -> None:
         self.voice_worker = None
@@ -227,8 +284,9 @@ class MainWindow(QMainWindow):
     def _audio_state_changed(self, state) -> None:
         if state == QMediaPlayer.PlaybackState.StoppedState:
             self.character_view.set_talking(False)
-            if self.status_label.text() == "Lumi está falando...":
-                self.status_label.setText("Lumi está pronta para conversar.")
+            self.avatar_state.setText("●  ONLINE")
+            if self.status_label.text() == "Falando...":
+                self.status_label.setText("Pronta para conversar")
 
     def _toggle_voice(self) -> None:
         self.voice_enabled = not self.voice_enabled
@@ -237,17 +295,12 @@ class MainWindow(QMainWindow):
         self.settings_store.save(settings)
         if not self.voice_enabled:
             self.media_player.stop()
-            self.status_label.setText("Voz desativada.")
-        self._update_voice_button()
-
-    def _update_voice_button(self) -> None:
-        self.voice_button.setText("Voz: ligada" if self.voice_enabled else "Voz: desligada")
+            self.status_label.setText("Voz desativada")
+        self.voice_button.setText("Voz ligada" if self.voice_enabled else "Voz desligada")
 
     def _open_settings(self) -> None:
         dialog = SettingsDialog(self.settings_store, self)
-        if dialog.exec():
-            self.voice_enabled = bool(self.settings_store.load().get("voice_enabled", self.voice_enabled))
-            self._update_voice_button()
+        dialog.exec()
 
     def _clear_history(self) -> None:
         answer = QMessageBox.question(
@@ -259,4 +312,9 @@ class MainWindow(QMainWindow):
         if answer == QMessageBox.StandardButton.Yes:
             self.memory.clear_messages()
             self.transcript.clear()
-            self.status_label.setText("Histórico de conversa limpo; lembranças preservadas.")
+            self._append_message(
+                "assistant",
+                "Conversa limpa. Quando quiser, podemos começar de novo."
+            )
+            self.status_label.setText("Histórico limpo · lembranças preservadas")
+            self.avatar_state.setText("●  ONLINE")
