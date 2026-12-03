@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Environments and secrets
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+
+# Lumi local data
+data/
+*.sqlite
+*.sqlite3
+*.db
+*.log
+audio-cache/
+settings.local.json
+
+# Build output
+build/
+dist/
+*.egg-info/
