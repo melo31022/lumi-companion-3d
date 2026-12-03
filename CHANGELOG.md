@@ -1,7 +1,5 @@
 # Histórico de alterações
 
-As datas e mudanças abaixo descrevem os marcos publicados no repositório.
-
 ## 1.0.0
 
 - Estrutura inicial do aplicativo desktop em Python 3.11.9+.
@@ -12,10 +10,11 @@ As datas e mudanças abaixo descrevem os marcos publicados no repositório.
 - Provedores de voz Fish Audio e ElevenLabs.
 - Reprodução de áudio e movimento aproximado da boca.
 - Inicializador de Windows com dois cliques.
-- Testes automatizados, documentação e workflow de release source-only.
+- Testes automatizados, documentação e workflow de release.
 
-## Ajustes após a base 1.0.0
+## Preparação de pacotes portáteis
 
-- Adicionada a dependência PySide6-WebEngine necessária ao visualizador 3D.
-- Adicionado o arquivo `INICIAR_LUMI.bat` para automatizar a instalação no Windows.
-- Melhoradas as instruções de configuração e instalação.
+- Adicionado empacotamento com PyInstaller em modo pasta (onedir).
+- Adicionados builds Windows x64, Windows ARM64, Linux x64 e Linux ARM64.
+- Adicionado carregamento de VRM pela pasta de dados do usuário, para funcionar também nos pacotes portáteis.
+- Adicionados checksums SHA-256 aos releases.
