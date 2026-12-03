@@ -1,21 +1,37 @@
-# Development branches
+# Etapas de desenvolvimento e branches
 
-The repository is built in small, reviewable stages. Branches are cumulative: each stage starts from the previous stage.
+A implementação foi separada em etapas cumulativas. Cada branch \`stage/*\` preserva o estado do projeto ao final daquela etapa. A branch \`main\` contém a versão consolidada e os ajustes posteriores.
 
-| Branch | Scope |
+| Branch | Escopo |
 | --- | --- |
-| stage/01-foundation | Python 3.11.9+ package, PySide6 shell, settings and local secret storage |
-| stage/02-character-ui | Desktop chat layout, procedural 3D avatar and VRM-ready character viewport |
-| stage/03-groq-memory | Groq chat provider, SQLite conversation history and explicit memory |
-| stage/04-voice | Interchangeable Fish Audio / ElevenLabs TTS providers and audio playback |
-| stage/05-release-tests | Tests, CI, documentation and source-only release workflow |
+| \`stage/01-foundation\` | Pacote Python 3.11.9+, janela PySide6, configurações e armazenamento local de chaves. |
+| \`stage/02-character-ui\` | Interface de chat, avatar 3D procedural e carregador preparado para VRM. |
+| \`stage/03-groq-memory\` | Integração Groq, personalidade, SQLite e comandos de memória. |
+| \`stage/04-voice\` | Provedores TTS intercambiáveis e reprodução de áudio. |
+| \`stage/05-release-tests\` | Testes, documentação, CI e workflow de release somente com código-fonte. |
+| \`main\` | Versão consolidada, incluindo correções de instalação e documentação. |
 
-main is the stable branch. Each stage branch is retained so that the implementation can be inspected at the milestone where that feature was added.
+## Consultar uma etapa
 
-## Working on a stage
+Com Git instalado, você pode alternar para uma branch com:
 
 ~~~bash
 git switch stage/03-groq-memory
 ~~~
 
-Do not commit API keys, .env files, database files, audio files or downloaded VRM models. The repository intentionally contains no private character assets.
+Para voltar à versão consolidada:
+
+~~~bash
+git switch main
+~~~
+
+## Cuidados ao contribuir
+
+Não envie para o repositório:
+
+- Chaves de API ou arquivos \`.env\`.
+- Bancos de dados e histórico pessoal.
+- Áudio gerado ou cache.
+- Modelos VRM de terceiros sem licença compatível.
+
+O arquivo \`.gitignore\` já exclui esses arquivos comuns, incluindo modelos \`.vrm\` colocados na pasta personalizada.
