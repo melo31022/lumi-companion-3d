@@ -1,80 +1,147 @@
-# Lumi — AI Companion 3D
+# Lumi — Companheira Virtual 3D
 
-**Lumi** is a Python desktop AI companion with an anime-inspired 3D avatar, natural text chat, expressive speech, persistent memory, and support for replaceable VRM character models.
+![CI](https://github.com/melo31022/lumi-companion-3d/actions/workflows/ci.yml/badge.svg?branch=main)
+![Python](https://img.shields.io/badge/Python-3.11.9%2B-3776AB?logo=python&logoColor=white)
+![License](https://img.shields.io/badge/licen%C3%A7a-MIT-8A63D2)
 
-## Version 1.0.0 scope
+A **Lumi** é um aplicativo desktop em Python com uma personagem 3D em estilo anime, conversa por texto, respostas em voz, memória local e suporte planejado para trocar a personagem de teste por um modelo VRM.
 
-- Python desktop application (Python **3.11.9 or newer**)
-- PySide6 interface for Windows, with Windows ARM64 as a target
-- Procedural half-body avatar generated automatically for testing
-- Optional user-provided VRM character at a fixed path
-- Groq Chat Completions integration (default model: openai/gpt-oss-120b)
-- SQLite conversation history and explicit long-term notes
-- Interchangeable Fish Audio and ElevenLabs TTS providers
-- Voice on/off control and basic speaking animation
-- Portuguese, English and Spanish reply settings, plus automatic language matching
+> **Estado do projeto:** versão inicial em desenvolvimento. A interface, o chat, a memória e as integrações estão implementados; a personagem atual é um protótipo procedural simples, não um modelo anime finalizado.
 
-## Requirements
+## O que já existe
 
-- Python 3.11.9+
-- Internet access for dependencies, pinned Three.js / three-vrm modules and selected cloud APIs
-- A Groq API key for AI conversation
-- A Fish Audio or ElevenLabs API key and voice configuration for speech output
+- **Janela desktop:** interface feita com PySide6.
+- **Personagem provisória 3D:** criada automaticamente pelo aplicativo. Não é necessário baixar um modelo para abrir a janela.
+- **Suporte a VRM:** carregador preparado para um modelo colocado na pasta indicada abaixo.
+- **Chat com IA:** integração com a API da Groq. O identificador do modelo pode ser alterado nas configurações.
+- **Memória local:** histórico e notas explícitas salvos em SQLite.
+- **Voz de saída:** provedores Fish Audio e ElevenLabs, selecionáveis nas configurações.
+- **Expressões e fala:** emoções básicas e movimento aproximado da boca durante o áudio.
+- **Idioma:** modo automático e opções para português brasileiro, inglês e espanhol.
 
-## Easy install on Windows
+## Instalação fácil no Windows
 
-1. Download the ZIP from the green **Code** button and choose **Download ZIP**.
-2. Extract the ZIP.
-3. Open the extracted folder.
-4. Double-click **INICIAR_LUMI.bat**.
-5. On the first run, the launcher creates its private Python environment and installs the dependencies. Later launches reuse that environment.
+**Você não precisa abrir o terminal nem digitar comandos.**
 
-The launcher uses the Python installation already available in Windows. It requires Python 3.11.9 or newer and an internet connection for the first installation.
+1. Baixe o [código-fonte ZIP da branch principal](https://github.com/melo31022/lumi-companion-3d/archive/refs/heads/main.zip).
+2. Extraia o ZIP para uma pasta do computador.
+3. Abra a pasta extraída.
+4. Dê dois cliques em **INICIAR_LUMI.bat**.
+5. Na primeira execução, o inicializador cria o ambiente Python e instala as dependências. Depois, abre a Lumi.
 
-## Manual install
+### Requisitos
+
+- Windows 10 ou 11.
+- Python **3.11.9 ou superior**, instalado e disponível pelo comando \`python\`.
+- Conexão com a internet durante a instalação e para usar Groq, TTS e carregar os módulos 3D do CDN.
+
+O Qt publica pacotes para Windows ARM64, mas a aplicação ainda precisa de validação gráfica no dispositivo ARM específico. O CI do projeto verifica a instalação e os testes em Linux; ele não substitui um teste no Windows do usuário.
+
+### Se a janela do inicializador fechar ou mostrar erro
+
+Consulte [Solução de problemas](docs/TROUBLESHOOTING.md). Se continuar falhando, envie uma captura da janela com a mensagem completa. **Nunca envie uma captura que mostre suas chaves de API.**
+
+## Configuração inicial
+
+Na janela da Lumi, abra **Configurações**.
+
+### 1. Groq
+
+- Cole sua Groq API Key no campo correspondente.
+- Confira o identificador do modelo. O valor inicial é \`openai/gpt-oss-120b\`; troque-o caso esse modelo não esteja disponível na sua conta.
+- Escolha o idioma automático ou um idioma específico.
+
+A chave é armazenada na pasta local de dados da Lumi, fora do repositório.
+
+### 2. Voz
+
+A comunicação por voz é de **saída**: você digita, a Lumi responde em texto e pode falar a resposta em áudio. O aplicativo não recebe fala pelo microfone nesta versão.
+
+Escolha um provedor:
+
+- **Fish Audio:** informe a API Key e, se necessário para sua conta/voz, o Voice ID.
+- **ElevenLabs:** informe a API Key e o Voice ID.
+
+O chat por texto não depende de uma chave TTS. Sem configurar um provedor de voz, desative o botão **Voz** até terminar a configuração.
+
+A qualidade, o idioma, os limites e eventuais custos dependem da conta, da voz e do plano do provedor escolhido.
+
+## Usar uma personagem VRM própria
+
+A personagem provisória é criada automaticamente. Para testar um modelo seu:
+
+1. Use um arquivo VRM 0.x ou VRM 1.0 que você tenha permissão para utilizar.
+2. Renomeie o arquivo para \`character.vrm\`.
+3. Coloque-o em:
+
+\`\`\`text
+lumi/
+└── assets/
+    └── characters/
+        └── custom/
+            └── character.vrm
+\`\`\`
+
+4. Feche e abra a Lumi novamente.
+
+O arquivo VRM não é incluído no repositório nem no código-fonte ZIP. Leia [Modelos de personagem](docs/CHARACTER_MODELS.md) antes de adicionar um avatar.
+
+## Memória e comandos
+
+A Lumi salva as mensagens recentes no banco de dados local e inclui uma memória de notas que você escolhe salvar explicitamente:
+
+| Comando | O que faz |
+| --- | --- |
+| \`/remember texto\` | Salva uma nota para conversas futuras. |
+| \`/memories\` | Mostra as notas salvas. |
+| \`/clear\` | Apaga o histórico de mensagens, mantendo as notas salvas. |
+
+A memória não é uma gravação automática de tudo que você diz. Use \`/remember\` para registrar uma informação.
+
+## Dados locais e privacidade
+
+No Windows, configurações, chaves, histórico e áudio temporário ficam na pasta de dados do usuário, normalmente:
+
+\`\`\`text
+%APPDATA%\\Lumi
+\`\`\`
+
+As chaves ficam em um arquivo local \`.env\`. Não compartilhe esse arquivo, a pasta de dados ou capturas que revelem suas chaves. As mensagens enviadas à Groq e ao provedor TTS selecionado são processadas pelos respectivos serviços.
+
+## Documentação
+
+- [Instalação e configuração](docs/SETUP.md)
+- [Solução de problemas](docs/TROUBLESHOOTING.md)
+- [Arquitetura do projeto](docs/ARCHITECTURE.md)
+- [Etapas e branches](docs/BRANCHES.md)
+- [Adicionar um modelo VRM](docs/CHARACTER_MODELS.md)
+- [Publicar uma versão](docs/RELEASING.md)
+- [Histórico de alterações](CHANGELOG.md)
+
+## Desenvolvimento
+
+As etapas ficam em branches separadas, e a versão consolidada fica em \`main\`. Consulte [docs/BRANCHES.md](docs/BRANCHES.md) para ver o escopo de cada uma.
+
+Para instalação manual:
 
 ~~~powershell
 python -m venv .venv
 .venv\Scripts\python.exe -m pip install --upgrade pip
-.venv\Scripts\python.exe -m pip install -e .
+.venv\Scripts\python.exe -m pip install -e ".[dev]"
 .venv\Scripts\python.exe -m lumi
 ~~~
 
-## First launch
+## Limitações conhecidas da versão atual
 
-1. Open **Configurações**.
-2. Paste your Groq API key and confirm the model ID available to your account.
-3. Select Fish Audio or ElevenLabs.
-4. Add the selected provider's API key. For ElevenLabs, also provide the Voice ID. Fish Audio's Voice ID is optional if the provider account/model supports a default voice.
-5. Save and send a message. Voice can be switched on or off in the main window.
+- A personagem procedural é feita de formas geométricas simples. Ela serve para testar a janela e o controlador, não substitui um avatar anime profissional.
+- A sincronização labial é aproximada: a boca se movimenta enquanto o áudio toca, sem sincronização fonema por fonema.
+- As expressões VRM dependem dos recursos presentes no modelo e usam um mapeamento de melhor esforço.
+- Não há entrada de voz pelo microfone, exploração de mundo 3D ou autonomia de NPC nesta versão.
+- O visualizador carrega Three.js e three-vrm de um CDN; por isso, precisa de internet para inicializar o renderizador.
+- A execução gráfica completa ainda precisa ser validada em diferentes versões do Windows e dispositivos ARM64.
 
-Keys are stored under the current user's application-data directory in a local .env file. They are not written into the source repository.
+## Releases e licença
 
-## Character model
+O projeto é distribuído como código-fonte, sem instalador ou executável anexado. Em cada GitHub Release, o GitHub gera automaticamente os arquivos **Source code (zip)** e **Source code (tar.gz)**. Não é possível ocultar apenas o TAR.GZ automático nas configurações padrão de Releases.
 
-Lumi generates a simple procedural 3D test character if no custom VRM is present. To replace it, put a compatible model at:
-
-**lumi/assets/characters/custom/character.vrm**
-
-Restart the application. Read docs/CHARACTER_MODELS.md before adding a model. Lumi does not redistribute third-party avatars.
-
-## Memory commands
-
-- **/remember text** — explicitly save a note for future chats.
-- **/memories** — list saved notes.
-- **/clear** — clear conversation history without deleting saved notes.
-
-## Development stages
-
-The work is divided into cumulative stage branches. See docs/BRANCHES.md.
-
-## Source-only releases
-
-The project is released as source code only. The release workflow does not attach executables, installers or bundled binaries. GitHub automatically provides the Source code (zip) archive for a published release. GitHub also generates its standard tar.gz source archive.
-
-## Limitations
-
-- The generated avatar is a basic procedural stand-in, not a production anime model.
-- Lip sync is approximate: it animates the mouth while audio plays, rather than matching phonemes.
-- The browser-based 3D viewport loads pinned Three.js modules from jsDelivr, so internet access is required for the renderer on first launch.
-- Voice quality, language support, availability and charges depend on the selected TTS provider, voice and account plan.
+Licença: [MIT](LICENSE).
