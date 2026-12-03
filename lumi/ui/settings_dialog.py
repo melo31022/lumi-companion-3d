@@ -1,16 +1,24 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 from PySide6.QtWidgets import (
     QComboBox,
     QDialog,
     QDialogButtonBox,
+    QFileDialog,
     QFormLayout,
     QGroupBox,
+    QHBoxLayout,
     QLabel,
     QLineEdit,
+    QMessageBox,
+    QPlainTextEdit,
+    QPushButton,
     QVBoxLayout,
 )
 
+from lumi.character.model_manager import ModelImportError, import_model
 from lumi.config import SettingsStore
 
 
@@ -19,18 +27,19 @@ class SettingsDialog(QDialog):
         super().__init__(parent)
         self.store = store
         self.setWindowTitle("Configurações · Lumi")
-        self.setMinimumWidth(560)
+        self.setMinimumWidth(600)
+        self.resize(700, 780)
         self.setModal(True)
 
         settings = store.load()
         secrets = store.load_secrets()
         layout = QVBoxLayout(self)
         layout.setContentsMargins(22, 22, 22, 22)
-        layout.setSpacing(16)
+        layout.setSpacing(13)
 
         heading = QLabel("Configurações")
         heading.setObjectName("Title")
-        intro = QLabel("Personalize a conversa, a personagem e a voz.")
+        intro = QLabel("Personalize a inteligência, a personagem, a voz e o modelo 3D.")
         intro.setObjectName("Subtitle")
         layout.addWidget(heading)
         layout.addWidget(intro)
@@ -48,11 +57,65 @@ class SettingsDialog(QDialog):
             ("Español", "es"),
         ]:
             self.language.addItem(label, value)
-        self.language.setCurrentIndex(max(0, self.language.findData(settings.get("language", "auto"))))
+        self.language.setCurrentIndex(
+            max(0, self.language.findData(settings.get("language", "auto")))
+        )
         ai_form.addRow("Groq API Key", self.groq_key)
         ai_form.addRow("Modelo Groq", self.model)
         ai_form.addRow("Idioma", self.language)
         layout.addWidget(ai_group)
+
+        context_group = QGroupBox("Contexto personalizado da IA")
+        context_layout = QVBoxLayout(context_group)
+        context_help = QLabel(
+            "Defina a personalidade, o jeito de conversar, interesses e informações "
+            "ficcionais da Lumi. Esse texto será enviado junto com cada conversa. "
+            "Não coloque senhas ou chaves de API aqui."
+        )
+        context_help.setWordWrap(True)
+        context_help.setObjectName("Subtitle")
+        context_layout.addWidget(context_help)
+        self.custom_context = QPlainTextEdit()
+        self.custom_context.setPlaceholderText(
+            "Exemplo: Lumi é curiosa, gosta de tecnologia e jogos, fala de forma "
+            "casual e usa humor leve quando combina com a conversa..."
+        )
+        self.custom_context.setPlainText(settings.get("custom_context", ""))
+        self.custom_context.setMinimumHeight(130)
+        self.custom_context.setMaximumHeight(170)
+        context_layout.addWidget(self.custom_context)
+        context_limit = QLabel("Até 8.000 caracteres. As regras básicas da Lumi continuam valendo.")
+        context_limit.setObjectName("Subtitle")
+        context_layout.addWidget(context_limit)
+        layout.addWidget(context_group)
+
+        model_group = QGroupBox("Personagem 3D")
+        model_layout = QVBoxLayout(model_group)
+        self.model_path = QLineEdit(settings.get("character_model_path", ""))
+        self.model_path.setReadOnly(True)
+        self.model_path.setPlaceholderText("Personagem cúbica padrão")
+        model_layout.addWidget(QLabel("Modelo atualmente selecionado"))
+        model_layout.addWidget(self.model_path)
+
+        model_buttons = QHBoxLayout()
+        self.choose_model_button = QPushButton("Importar modelo 3D")
+        self.choose_model_button.clicked.connect(self._choose_model)
+        self.default_model_button = QPushButton("Usar personagem padrão")
+        self.default_model_button.setObjectName("GhostButton")
+        self.default_model_button.clicked.connect(self._reset_model)
+        model_buttons.addWidget(self.choose_model_button)
+        model_buttons.addWidget(self.default_model_button)
+        model_layout.addLayout(model_buttons)
+
+        model_help = QLabel(
+            "Formatos: VRM, GLB, glTF, FBX, OBJ e STL. Para glTF, FBX e OBJ, "
+            "a Lumi copia também a pasta de arquivos auxiliares para preservar "
+            "texturas e materiais. Limite de importação: 512 MB."
+        )
+        model_help.setWordWrap(True)
+        model_help.setObjectName("Subtitle")
+        model_layout.addWidget(model_help)
+        layout.addWidget(model_group)
 
         voice_group = QGroupBox("Voz da personagem")
         voice_form = QFormLayout(voice_group)
@@ -60,19 +123,25 @@ class SettingsDialog(QDialog):
         self.provider.addItem("Piper · local e gratuito", "piper")
         self.provider.addItem("Fish Audio · API", "fish_audio")
         self.provider.addItem("ElevenLabs · API", "elevenlabs")
-        self.provider.setCurrentIndex(max(0, self.provider.findData(settings.get("tts_provider", "piper"))))
+        self.provider.setCurrentIndex(
+            max(0, self.provider.findData(settings.get("tts_provider", "piper")))
+        )
 
         self.voice_style = QComboBox()
         self.voice_style.addItem("Natural", "natural")
         self.voice_style.addItem("Energética e expressiva", "energetic")
         self.voice_style.addItem("Suave e tranquila", "soft")
-        self.voice_style.setCurrentIndex(max(0, self.voice_style.findData(settings.get("voice_style", "natural"))))
+        self.voice_style.setCurrentIndex(
+            max(0, self.voice_style.findData(settings.get("voice_style", "natural")))
+        )
 
         self.piper_voice = QComboBox()
         self.piper_voice.addItem("Faber · português brasileiro", "pt_BR-faber-medium")
         self.piper_voice.addItem("Cadu · português brasileiro", "pt_BR-cadu-medium")
         self.piper_voice.addItem("Jeff · português brasileiro", "pt_BR-jeff-medium")
-        self.piper_voice.setCurrentIndex(max(0, self.piper_voice.findData(settings.get("piper_voice_id", "pt_BR-faber-medium"))))
+        self.piper_voice.setCurrentIndex(
+            max(0, self.piper_voice.findData(settings.get("piper_voice_id", "pt_BR-faber-medium")))
+        )
 
         self.fish_key = QLineEdit(secrets.get("FISH_AUDIO_API_KEY", ""))
         self.fish_key.setEchoMode(QLineEdit.EchoMode.Password)
@@ -97,8 +166,7 @@ class SettingsDialog(QDialog):
 
         note = QLabel(
             "Piper é gratuito, funciona offline e não usa chave nem limite de requisições. "
-            "Na primeira fala, a Lumi baixa a voz pt-BR escolhida (cerca de 63 MB). "
-            "Depois, o modelo fica salvo no computador."
+            "Na primeira fala, a Lumi baixa a voz pt-BR escolhida (cerca de 63 MB)."
         )
         note.setWordWrap(True)
         note.setObjectName("Subtitle")
@@ -111,11 +179,33 @@ class SettingsDialog(QDialog):
         buttons.rejected.connect(self.reject)
         layout.addWidget(buttons)
 
+    def _choose_model(self) -> None:
+        file_path, _ = QFileDialog.getOpenFileName(
+            self,
+            "Escolher personagem 3D",
+            str(Path.home()),
+            "Modelos 3D (*.vrm *.glb *.gltf *.fbx *.obj *.stl);;"
+            "Todos os arquivos (*.*)",
+        )
+        if not file_path:
+            return
+        try:
+            imported_path = import_model(file_path)
+        except (ModelImportError, OSError) as exc:
+            QMessageBox.warning(self, "Não foi possível importar", str(exc))
+            return
+        self.model_path.setText(str(imported_path))
+
+    def _reset_model(self) -> None:
+        self.model_path.clear()
+
     def _save(self) -> None:
         settings = self.store.load()
         settings.update({
             "model": self.model.text().strip() or "openai/gpt-oss-120b",
             "language": self.language.currentData(),
+            "custom_context": self.custom_context.toPlainText().strip()[:8000],
+            "character_model_path": self.model_path.text().strip(),
             "tts_provider": self.provider.currentData(),
             "voice_style": self.voice_style.currentData(),
             "piper_voice_id": self.piper_voice.currentData(),
