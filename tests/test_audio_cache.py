@@ -1,7 +1,7 @@
 from lumi.voice.providers import _audio_target
 
 
-def test_audio_cache_keeps_only_five_recent_files(monkeypatch, tmp_path):
+def test_audio_cache_keeps_only_four_previous_files(monkeypatch, tmp_path):
     monkeypatch.setattr("lumi.voice.providers.get_data_dir", lambda: tmp_path)
     cache_dir = tmp_path / "audio-cache"
     cache_dir.mkdir()
@@ -12,5 +12,6 @@ def test_audio_cache_keeps_only_five_recent_files(monkeypatch, tmp_path):
     target = _audio_target()
 
     assert target.parent == cache_dir
-    assert len(list(cache_dir.glob("lumi-*.mp3"))) == 5
+    # Four old files remain; the fifth slot is reserved for the new audio.
+    assert len(list(cache_dir.glob("lumi-*.mp3"))) == 4
     assert not target.exists()
