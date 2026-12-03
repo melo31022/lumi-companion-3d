@@ -1,21 +1,21 @@
 # Instalação e configuração
 
-## Opção A — Aplicativo portátil
+## Aplicativo portátil
 
-Abra a página de [Releases](https://github.com/melo31022/lumi-companion-3d/releases/latest) e baixe:
+Baixe o pacote correspondente na página de [Releases](https://github.com/melo31022/lumi-companion-3d/releases/latest).
 
-- **Lumi-Windows-x64.zip:** Windows 10/11 x64.
-- **Lumi-Linux-x64.tar.gz:** Linux x64 com glibc 2.34 ou superior.
+- **Windows:** `Lumi-Windows-x64.zip`
+- **Linux x64:** `Lumi-Linux-x64.tar.gz`
 
-Os pacotes incluem Python e as dependências. Não é necessário instalar Python.
+Os pacotes incluem Python, PySide6, Qt WebEngine e Piper. Não é necessário instalar Python.
 
 ### Windows
 
 1. Extraia o ZIP inteiro.
-2. Abra a pasta Lumi.
+2. Abra a pasta `Lumi`.
 3. Dê dois cliques em `Lumi.exe` ou `INICIAR_LUMI.bat`.
 
-Em Windows 11 ARM64, use o pacote x64 pela emulação do sistema. Não é uma compilação ARM nativa e pode ter desempenho inferior. Windows 10 ARM não é suportado por esse pacote.
+Em Windows 11 ARM64, o pacote x64 depende da emulação do sistema. Não é um executável ARM nativo.
 
 ### Linux x64
 
@@ -23,54 +23,58 @@ Em Windows 11 ARM64, use o pacote x64 pela emulação do sistema. Não é uma co
 2. Abra a pasta Lumi.
 3. Execute `./INICIAR_LUMI.sh`.
 
-O Linux pode precisar de bibliotecas gráficas e de áudio fornecidas pela distribuição.
+## Primeira configuração
 
-**Não há pacote Linux ARM64 nesta versão.**
+Abra **Configurações** dentro da Lumi.
 
-## Opção B — Código-fonte no Windows
+### Groq
 
-Use esta opção para executar ou modificar o código Python.
+1. Cole sua Groq API Key.
+2. Confira o campo Modelo Groq.
+3. Salve.
 
-1. Baixe o [ZIP da branch main](https://github.com/melo31022/lumi-companion-3d/archive/refs/heads/main.zip).
-2. Extraia o arquivo.
-3. Abra a pasta extraída.
-4. Dê dois cliques em `INICIAR_LUMI.bat`.
+O modelo inicial é `openai/gpt-oss-120b`. Você pode informar outro identificador disponível para sua conta.
 
-Esse método requer Python 3.11.9 ou superior e conexão com a internet. O inicializador cria o ambiente virtual e instala as dependências.
+### Voz local gratuita (Piper)
 
-## Configurar a Groq
+Piper é o provedor padrão:
 
-1. Abra **Configurações** na Lumi.
-2. Cole sua Groq API Key.
-3. Confira o campo Modelo Groq.
-4. Salve.
+- Não precisa de API Key.
+- Não usa requisições de uma API remota, portanto não tem limite de RPM do provedor.
+- Na primeira fala, baixa o modelo de voz selecionado (aproximadamente 63 MB).
+- O modelo fica salvo em `voices/piper` dentro da pasta de dados da Lumi.
+- Depois do download, a síntese acontece localmente.
 
-O modelo inicial é `openai/gpt-oss-120b`. Você pode informar outro identificador disponível na sua conta Groq.
+No seletor, escolha uma voz pt-BR: Faber, Cadu ou Jeff. O desempenho depende do processador; em máquinas de entrada, a geração pode demorar alguns segundos.
 
-## Configurar a voz
+### Fish Audio e ElevenLabs
 
-A voz é opcional. O chat por texto funciona sem provedor TTS.
-
-1. Em Configurações, selecione Fish Audio ou ElevenLabs.
-2. Informe a API Key do provedor.
-3. Informe o Voice ID quando necessário.
-4. Salve e deixe o botão Voz ligado.
-
-Para ElevenLabs, o Voice ID é necessário. No Fish Audio, ele pode ficar vazio quando sua configuração permitir uma voz padrão.
+São alternativas online. Selecione o provedor, informe a API Key e o Voice ID quando solicitado. Custos e limites são definidos por cada serviço e pela conta.
 
 A Lumi gera voz de saída. Ela não recebe áudio pelo microfone nesta versão.
 
-## Colocar um modelo 3D próprio
+## Personagem 3D
 
-A personagem de teste é criada automaticamente. Para usar um modelo seu, coloque um arquivo VRM compatível em:
+A Lumi inicia com um personagem humanoide cúbico criado proceduralmente. Para usar um modelo VRM próprio, coloque um arquivo compatível em:
 
 **Windows:** `%APPDATA%\Lumi\characters\custom\character.vrm`
 
-**Linux x64:** `~/.config/Lumi/characters/custom/character.vrm`
+**Linux:** `~/.config/Lumi\characters\custom\character.vrm`
 
-Crie as pastas se necessário e reinicie a Lumi. Consulte [Modelos de personagem](CHARACTER_MODELS.md).
+Crie as pastas se necessário e reinicie o aplicativo. Use somente modelos que você tenha permissão para utilizar.
 
-## Instalação manual do código-fonte
+## Código-fonte no Windows
+
+Requer Python 3.11.9 ou superior e internet na primeira instalação.
+
+1. Baixe o [ZIP da branch main](https://github.com/melo31022/lumi-companion-3d/archive/refs/heads/main.zip).
+2. Extraia o ZIP.
+3. Abra a pasta extraída.
+4. Dê dois cliques em `INICIAR_LUMI.bat`.
+
+O inicializador cria o ambiente virtual e instala as dependências.
+
+## Instalação manual
 
 No PowerShell, dentro da pasta do projeto:
 
@@ -81,6 +85,6 @@ python -m venv .venv
 .venv\Scripts\python.exe -m lumi
 ~~~
 
-## Onde ficam os dados
+## Dados locais
 
-No Windows, a Lumi usa normalmente `%APPDATA%\Lumi`. No Linux, usa `~/.config/Lumi`. A pasta contém configurações, chaves de API, banco SQLite, áudio temporário e o modelo VRM pessoal. Não compartilhe o arquivo `.env`.
+No Windows, a Lumi usa normalmente `%APPDATA%\Lumi`. No Linux, usa `~/.config/Lumi`. A pasta contém configurações, chaves de API, banco SQLite, áudio temporário, vozes Piper baixadas e o modelo VRM pessoal. Não compartilhe o arquivo `.env`.
