@@ -12,6 +12,12 @@ def test_audio_cache_keeps_only_four_previous_files(monkeypatch, tmp_path):
     target = _audio_target()
 
     assert target.parent == cache_dir
-    # Four old files remain; the fifth slot is reserved for the new audio.
     assert len(list(cache_dir.glob("lumi-*.mp3"))) == 4
     assert not target.exists()
+
+
+def test_audio_cache_supports_wav(monkeypatch, tmp_path):
+    monkeypatch.setattr("lumi.voice.providers.get_data_dir", lambda: tmp_path)
+    target = _audio_target(".wav")
+    assert target.suffix == ".wav"
+    assert target.parent.name == "audio-cache"
