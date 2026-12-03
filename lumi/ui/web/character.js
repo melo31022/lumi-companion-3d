@@ -8,40 +8,47 @@ const errorBox = document.getElementById("error");
 const label = document.getElementById("model-label");
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color("#1b1728");
-scene.fog = new THREE.Fog("#1b1728", 7, 18);
+scene.background = new THREE.Color("#171522");
+scene.fog = new THREE.Fog("#171522", 8, 18);
 
-const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 80);
-camera.position.set(0, 1.35, 5.7);
-camera.lookAt(0, 1.16, 0);
+const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 80);
+camera.position.set(0, 1.55, 6.15);
+camera.lookAt(0, 1.28, 0);
 
-// Keep GPU use predictable on integrated graphics and low-memory laptops.
 const renderer = new THREE.WebGLRenderer({
   canvas,
   antialias: false,
   alpha: false,
   powerPreference: "low-power"
 });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.15));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.15;
+renderer.toneMappingExposure = 1.12;
 
-scene.add(new THREE.HemisphereLight(0xded5ff, 0x42324b, 2.0));
-const keyLight = new THREE.DirectionalLight(0xffe7f4, 2.6);
+scene.add(new THREE.HemisphereLight(0xf0eaff, 0x42354b, 2.1));
+const keyLight = new THREE.DirectionalLight(0xffe9df, 2.25);
 keyLight.position.set(-3, 5, 5);
 scene.add(keyLight);
-const rimLight = new THREE.DirectionalLight(0x9584ff, 1.8);
-rimLight.position.set(3, 2, -3);
-scene.add(rimLight);
+const fillLight = new THREE.DirectionalLight(0x9a8cff, 1.1);
+fillLight.position.set(3, 2, -2);
+scene.add(fillLight);
 
 const floor = new THREE.Mesh(
-  new THREE.CircleGeometry(2.2, 48),
-  new THREE.MeshStandardMaterial({ color: "#252035", roughness: 1 })
+  new THREE.CircleGeometry(2.4, 40),
+  new THREE.MeshStandardMaterial({ color: "#242033", roughness: 1 })
 );
 floor.rotation.x = -Math.PI / 2;
-floor.position.y = -0.06;
+floor.position.y = -0.035;
 scene.add(floor);
+
+const halo = new THREE.Mesh(
+  new THREE.TorusGeometry(1.05, 0.012, 5, 64),
+  new THREE.MeshBasicMaterial({ color: "#8170c9", transparent: true, opacity: 0.35 })
+);
+halo.rotation.x = -Math.PI / 2;
+halo.position.y = 0.005;
+scene.add(halo);
 
 let avatar = null;
 let vrm = null;
@@ -51,79 +58,131 @@ let blinkTimer = 0;
 let blinkValue = 0;
 let lastFrameTime = 0;
 const FRAME_INTERVAL = 1000 / 30;
-let proceduralParts = null;
+let parts = null;
 
-function material(color, roughness = 0.85) {
-  return new THREE.MeshStandardMaterial({ color, roughness });
+function mat(color, roughness = 0.82) {
+  return new THREE.MeshStandardMaterial({ color, roughness, metalness: 0.02 });
 }
 
-function makeEllipsoid(parent, name, color, position, scale) {
-  const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 18), material(color));
+function cube(parent, name, color, position, size, options = {}) {
+  const mesh = new THREE.Mesh(
+    new THREE.BoxGeometry(size[0], size[1], size[2]),
+    mat(color, options.roughness ?? 0.82)
+  );
   mesh.name = name;
   mesh.position.set(...position);
-  mesh.scale.set(...scale);
+  if (options.rotation) mesh.rotation.set(...options.rotation);
   parent.add(mesh);
   return mesh;
 }
 
 function createPrototype() {
   const root = new THREE.Group();
-  root.name = "LumiProceduralPrototype";
+  root.name = "LumiCubeHuman";
 
-  makeEllipsoid(root, "hair-back", "#30213f", [0, 1.35, -0.16], [0.72, 0.93, 0.48]);
-  makeEllipsoid(root, "torso", "#7660c7", [0, 0.35, 0], [0.78, 0.83, 0.43]);
-  makeEllipsoid(root, "collar", "#f4e8ff", [0, 0.98, 0.12], [0.34, 0.19, 0.2]);
-  makeEllipsoid(root, "neck", "#e9b7a9", [0, 1.18, 0.05], [0.19, 0.31, 0.2]);
-  makeEllipsoid(root, "head", "#f2c6b8", [0, 1.78, 0.06], [0.58, 0.66, 0.48]);
-  makeEllipsoid(root, "hair-cap", "#33264d", [0, 2.08, 0.00], [0.62, 0.43, 0.52]);
-  makeEllipsoid(root, "bang-left", "#3b2b56", [-0.27, 1.99, 0.39], [0.22, 0.34, 0.14]);
-  makeEllipsoid(root, "bang-right", "#3b2b56", [0.08, 2.02, 0.43], [0.20, 0.34, 0.13]);
-  makeEllipsoid(root, "side-hair-left", "#30213f", [-0.52, 1.52, 0.04], [0.16, 0.54, 0.19]);
-  makeEllipsoid(root, "side-hair-right", "#30213f", [0.52, 1.52, 0.04], [0.16, 0.54, 0.19]);
+  const colors = {
+    skin: "#dca98f",
+    skinLight: "#e8b99f",
+    hair: "#30243e",
+    hairLight: "#473457",
+    hoodie: "#7968bd",
+    hoodieLight: "#9988d6",
+    hoodieDark: "#51447f",
+    eyes: "#392c48",
+    white: "#fff7ee",
+    accent: "#f0cf8b",
+    shoes: "#292536"
+  };
+
+  // Legs and chunky sneakers: a complete, readable humanoid silhouette.
+  cube(root, "left-leg", "#373044", [-0.235, 0.48, 0], [0.31, 0.72, 0.36]);
+  cube(root, "right-leg", "#373044", [0.235, 0.48, 0], [0.31, 0.72, 0.36]);
+  cube(root, "left-shoe", colors.shoes, [-0.24, 0.105, 0.075], [0.38, 0.19, 0.53]);
+  cube(root, "right-shoe", colors.shoes, [0.24, 0.105, 0.075], [0.38, 0.19, 0.53]);
+  cube(root, "left-sole", "#aaa1b8", [-0.24, 0.035, 0.08], [0.39, 0.045, 0.54]);
+  cube(root, "right-sole", "#aaa1b8", [0.24, 0.035, 0.08], [0.39, 0.045, 0.54]);
+
+  // Oversized hoodie, cuffs and a small front detail.
+  cube(root, "hoodie-body", colors.hoodie, [0, 1.19, 0], [0.91, 0.92, 0.55]);
+  cube(root, "hoodie-pocket", colors.hoodieDark, [0, 0.99, 0.286], [0.48, 0.22, 0.035]);
+  cube(root, "hoodie-zip", colors.hoodieLight, [0, 1.19, 0.285], [0.025, 0.65, 0.018]);
+  cube(root, "hoodie-string-left", colors.white, [-0.105, 1.48, 0.30], [0.025, 0.19, 0.025]);
+  cube(root, "hoodie-string-right", colors.white, [0.105, 1.48, 0.30], [0.025, 0.19, 0.025]);
+  cube(root, "hoodie-star", colors.accent, [0.28, 1.30, 0.302], [0.09, 0.09, 0.025]);
+
+  // Arms are separate pivots, allowing subtle gestures while talking.
+  const armLeft = new THREE.Group();
+  armLeft.position.set(-0.53, 1.48, 0);
+  root.add(armLeft);
+  cube(armLeft, "left-sleeve", colors.hoodie, [-0.035, -0.31, 0], [0.32, 0.72, 0.38]);
+  cube(armLeft, "left-cuff", colors.hoodieDark, [-0.035, -0.64, 0.015], [0.33, 0.12, 0.39]);
+  cube(armLeft, "left-hand", colors.skin, [-0.035, -0.79, 0.035], [0.23, 0.20, 0.25]);
+
+  const armRight = new THREE.Group();
+  armRight.position.set(0.53, 1.48, 0);
+  root.add(armRight);
+  cube(armRight, "right-sleeve", colors.hoodie, [0.035, -0.31, 0], [0.32, 0.72, 0.38]);
+  cube(armRight, "right-cuff", colors.hoodieDark, [0.035, -0.64, 0.015], [0.33, 0.12, 0.39]);
+  cube(armRight, "right-hand", colors.skin, [0.035, -0.79, 0.035], [0.23, 0.20, 0.25]);
+
+  cube(root, "neck", colors.skin, [0, 1.78, 0.015], [0.25, 0.25, 0.27]);
+
+  // Pivoted cubic head. Facial features face +Z.
+  const head = new THREE.Group();
+  head.position.set(0, 2.18, 0.015);
+  root.add(head);
+  cube(head, "face", colors.skinLight, [0, 0, 0], [0.84, 0.82, 0.72]);
+
+  // Back hair, top cap, block fringe and long side locks.
+  cube(head, "hair-back", colors.hair, [0, 0.015, -0.385], [0.91, 0.91, 0.20]);
+  cube(head, "hair-top", colors.hair, [0, 0.405, -0.015], [0.92, 0.20, 0.79]);
+  cube(head, "hair-fringe-left", colors.hairLight, [-0.22, 0.255, 0.355], [0.40, 0.35, 0.16], { rotation: [0, 0, -0.12] });
+  cube(head, "hair-fringe-center", colors.hair, [0.055, 0.285, 0.38], [0.33, 0.40, 0.15], { rotation: [0, 0, 0.08] });
+  cube(head, "hair-fringe-right", colors.hairLight, [0.30, 0.19, 0.34], [0.24, 0.31, 0.16], { rotation: [0, 0, 0.18] });
+  cube(head, "hair-side-left", colors.hair, [-0.405, -0.18, 0.015], [0.16, 0.78, 0.68]);
+  cube(head, "hair-side-right", colors.hair, [0.405, -0.18, 0.015], [0.16, 0.78, 0.68]);
+  cube(head, "hair-clip", colors.accent, [-0.34, 0.34, 0.45], [0.16, 0.075, 0.035]);
 
   const eyes = [];
+  const brows = [];
   for (const x of [-0.205, 0.205]) {
-    makeEllipsoid(root, "eye-white", "#fff7f4", [x, 1.79, 0.51], [0.105, 0.125, 0.045]);
-    const eye = makeEllipsoid(root, "eye", "#5540a0", [x, 1.79, 0.552], [0.055, 0.083, 0.026]);
-    makeEllipsoid(root, "eye-shine", "#ffffff", [x - 0.018, 1.824, 0.578], [0.018, 0.025, 0.012]);
+    cube(head, "eye-white", colors.white, [x, 0.045, 0.374], [0.15, 0.17, 0.045]);
+    const eye = cube(head, "eye", colors.eyes, [x, 0.04, 0.402], [0.085, 0.125, 0.035]);
+    cube(head, "eye-shine", "#ffffff", [x - 0.018, 0.075, 0.425], [0.026, 0.035, 0.015]);
+    const brow = cube(head, "eyebrow", colors.hair, [x, 0.18, 0.39], [0.16, 0.035, 0.035]);
     eyes.push(eye);
+    brows.push(brow);
   }
-  const mouth = makeEllipsoid(root, "mouth", "#a94f70", [0, 1.53, 0.526], [0.065, 0.018, 0.018]);
+  cube(head, "nose", "#d39a83", [0, -0.075, 0.39], [0.065, 0.075, 0.065]);
+  const mouth = cube(head, "mouth", "#8e4e5c", [0, -0.205, 0.385], [0.12, 0.025, 0.035]);
 
-  const armLeft = makeEllipsoid(root, "arm-left", "#806bd0", [-0.82, 0.32, 0.00], [0.20, 0.58, 0.22]);
-  const armRight = makeEllipsoid(root, "arm-right", "#806bd0", [0.82, 0.32, 0.00], [0.20, 0.58, 0.22]);
-  makeEllipsoid(root, "hand-left", "#f2c6b8", [-0.86, -0.20, 0.02], [0.13, 0.15, 0.14]);
-  makeEllipsoid(root, "hand-right", "#f2c6b8", [0.86, -0.20, 0.02], [0.13, 0.15, 0.14]);
-  makeEllipsoid(root, "hair-pin", "#e8c7ff", [-0.43, 2.20, 0.30], [0.10, 0.07, 0.05]);
-  proceduralParts = {
-    eyes, mouth, armLeft, armRight,
-    head: root.children.find((item) => item.name === "head")
-  };
+  parts = { head, eyes, brows, mouth, armLeft, armRight, mouthBase: 0.025 };
   return root;
 }
 
-function applyProceduralEmotion(value) {
-  if (!proceduralParts) return;
-  const { mouth, head } = proceduralParts;
-  const shapes = {
-    neutral: [0.018, 0.065, 0],
-    happy: [0.035, 0.085, -0.02],
-    sad: [0.012, 0.055, 0.025],
-    angry: [0.012, 0.07, 0],
-    surprised: [0.055, 0.045, 0],
-    thinking: [0.014, 0.045, 0.01]
+function applyEmotion(value) {
+  if (!parts) return;
+  const moods = {
+    neutral: { mouth: 0.025, width: 0.12, tilt: 0, brow: 0 },
+    happy: { mouth: 0.055, width: 0.15, tilt: -0.045, brow: -0.02 },
+    sad: { mouth: 0.018, width: 0.10, tilt: 0.035, brow: 0.045 },
+    angry: { mouth: 0.018, width: 0.12, tilt: 0, brow: -0.06 },
+    surprised: { mouth: 0.075, width: 0.065, tilt: 0, brow: -0.09 },
+    thinking: { mouth: 0.02, width: 0.075, tilt: 0.07, brow: 0.025 }
   };
-  const values = shapes[value] || shapes.neutral;
-  mouth.scale.y = values[0] / 0.018;
-  mouth.scale.x = values[1] / 0.065;
-  head.rotation.z = values[2];
+  const mood = moods[value] || moods.neutral;
+  parts.mouth.scale.y = mood.mouth / parts.mouthBase;
+  parts.mouth.scale.x = mood.width / 0.12;
+  parts.head.rotation.z = mood.tilt;
+  parts.brows[0].rotation.z = mood.brow;
+  parts.brows[1].rotation.z = -mood.brow;
 }
 
 function createAvatar() {
   avatar = createPrototype();
   scene.add(avatar);
-  label.textContent = "LUMI · PROCEDURAL TEST AVATAR";
-  applyProceduralEmotion(emotion);
+  label.textContent = "LUMI · CUBE HUMAN";
+  applyEmotion(emotion);
 }
 
 async function loadVRM(url) {
@@ -141,17 +200,17 @@ async function loadVRM(url) {
 
     vrm = newVrm;
     avatar = vrm.scene;
-    avatar.position.set(0, -0.05, 0);
+    avatar.position.set(0, -0.02, 0);
     avatar.rotation.y = Math.PI;
     scene.add(avatar);
-    proceduralParts = null;
+    parts = null;
     label.textContent = "LUMI · CUSTOM VRM";
     setEmotion(emotion);
     return true;
   } catch (error) {
     console.error("VRM load failed:", error);
     errorBox.hidden = false;
-    errorBox.textContent = "Não foi possível carregar o VRM. A personagem de teste continua ativa.";
+    errorBox.textContent = "Não foi possível carregar o VRM. O personagem cúbico continua ativo.";
     return false;
   }
 }
@@ -159,16 +218,16 @@ async function loadVRM(url) {
 function setEmotion(value) {
   const allowed = ["neutral", "happy", "sad", "angry", "surprised", "thinking"];
   emotion = allowed.includes(value) ? value : "neutral";
-  if (vrm && vrm.expressionManager) {
+  if (vrm?.expressionManager) {
     for (const name of ["happy", "sad", "angry", "surprised", "relaxed"]) {
       try { vrm.expressionManager.setValue(name, 0); } catch (_) {}
     }
     const map = { happy: "happy", sad: "sad", angry: "angry", surprised: "surprised", thinking: "relaxed" };
     if (map[emotion]) {
-      try { vrm.expressionManager.setValue(map[emotion], 0.85); } catch (_) {}
+      try { vrm.expressionManager.setValue(map[emotion], 0.8); } catch (_) {}
     }
   } else {
-    applyProceduralEmotion(emotion);
+    applyEmotion(emotion);
   }
 }
 
@@ -186,38 +245,41 @@ function resize() {
 
 function animate(time) {
   requestAnimationFrame(animate);
-
-  // A stable 30 FPS is sufficient for idle motion and approximate lip sync.
   if (lastFrameTime && time - lastFrameTime < FRAME_INTERVAL) return;
-  const elapsed = lastFrameTime ? time - lastFrameTime : FRAME_INTERVAL;
-  const delta = Math.min(elapsed / 1000, 0.05);
+  const delta = Math.min((time - (lastFrameTime || time - FRAME_INTERVAL)) / 1000, 0.05);
   lastFrameTime = time;
 
   if (avatar && !vrm) {
-    avatar.position.y = Math.sin(time * 0.0015) * 0.025;
-    avatar.rotation.y = Math.sin(time * 0.00055) * 0.07;
-    if (proceduralParts) {
-      const talkPulse = talking ? (0.6 + Math.abs(Math.sin(time * 0.018)) * 1.7) : 1;
-      proceduralParts.mouth.scale.y = talking ? talkPulse : proceduralParts.mouth.scale.y * 0.92 + 0.08;
-      proceduralParts.armLeft.rotation.z = -0.16 + Math.sin(time * 0.0012) * 0.025;
-      proceduralParts.armRight.rotation.z = 0.16 + Math.sin(time * 0.0012 + 1) * 0.025;
-
+    avatar.position.y = Math.sin(time * 0.0014) * 0.018;
+    avatar.rotation.y = Math.sin(time * 0.0005) * 0.055;
+    if (parts) {
+      parts.head.rotation.x = Math.sin(time * 0.0011) * 0.018;
+      parts.armLeft.rotation.z = -0.055 + Math.sin(time * 0.0014) * 0.025;
+      parts.armRight.rotation.z = 0.055 + Math.sin(time * 0.0014 + 1) * 0.025;
+      if (talking) {
+        parts.armRight.rotation.z += Math.sin(time * 0.008) * 0.08;
+        parts.mouth.scale.y = 0.035 + Math.abs(Math.sin(time * 0.018)) * 0.045;
+      } else {
+        parts.mouth.scale.y += (0.025 - parts.mouth.scale.y) * 0.28;
+      }
       blinkTimer += delta;
-      if (blinkTimer > 3.5 + Math.random() * 2.8) {
-        blinkValue = 0.13;
+      if (blinkTimer > 3.4 + Math.random() * 2.6) {
+        blinkValue = 0.12;
         blinkTimer = 0;
       }
-      if (blinkValue > 0) blinkValue = Math.max(0, blinkValue - delta * 5.5);
-      const blinkScale = Math.max(0.08, 1 - blinkValue * 7);
-      for (const eye of proceduralParts.eyes) eye.scale.y = 0.083 * blinkScale;
+      blinkValue = Math.max(0, blinkValue - delta * 5.5);
+      const eyeScale = Math.max(0.08, 1 - blinkValue * 7.5);
+      for (const eye of parts.eyes) eye.scale.y = 0.125 * eyeScale;
     }
   }
+
   if (vrm) {
     vrm.update(delta);
     if (vrm.expressionManager) {
       try { vrm.expressionManager.setValue("aa", talking ? 0.45 + Math.abs(Math.sin(time * 0.014)) * 0.35 : 0); } catch (_) {}
     }
   }
+  halo.rotation.z += 0.0008;
   renderer.render(scene, camera);
 }
 
