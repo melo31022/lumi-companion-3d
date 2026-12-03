@@ -5,7 +5,9 @@ def test_default_settings_include_groq_and_voice_options(tmp_path):
     settings = SettingsStore(tmp_path).load()
     assert settings["model"] == DEFAULT_SETTINGS["model"]
     assert settings["voice_enabled"] is True
-    assert settings["voice_style"] == "energetic"
+    assert settings["voice_style"] == "natural"
+    assert settings["tts_provider"] == "piper"
+    assert settings["piper_voice_id"] == "pt_BR-faber-medium"
 
 
 def test_save_and_load_settings_filters_unknown_keys(tmp_path):
