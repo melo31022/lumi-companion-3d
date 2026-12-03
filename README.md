@@ -21,12 +21,11 @@ A **Lumi** é um aplicativo desktop com uma personagem 3D em estilo anime, conve
 
 ## Baixar a Lumi pronta
 
-Abra a página de [Releases do Lumi](https://github.com/melo31022/lumi-companion-3d/releases/latest). Quando uma versão estiver publicada, ela terá estes pacotes portáteis:
+Abra a página de [Releases do Lumi](https://github.com/melo31022/lumi-companion-3d/releases/latest). Os pacotes portáteis previstos são:
 
 | Arquivo | Sistema |
 | --- | --- |
-| Lumi-Windows-x64.zip | Windows 10/11 de 64 bits (Intel/AMD) |
-| Lumi-Windows-ARM64.zip | Windows 11 ARM64 |
+| Lumi-Windows-x64.zip | Windows 10/11 x64 (Intel/AMD) |
 | Lumi-Linux-x64.tar.gz | Linux x64, Ubuntu 22.04 ou compatível |
 | Lumi-Linux-ARM64.tar.gz | Linux ARM64, Ubuntu 24.04 ou compatível |
 | Source code (zip) | Código-fonte do projeto |
@@ -35,12 +34,12 @@ Abra a página de [Releases do Lumi](https://github.com/melo31022/lumi-companion
 
 ### Windows
 
-1. Baixe o pacote correspondente ao seu computador.
+1. Baixe Lumi-Windows-x64.zip.
 2. Extraia o ZIP.
 3. Abra a pasta Lumi que foi extraída.
 4. Dê dois cliques em **INICIAR_LUMI.bat** ou **Lumi.exe**.
 
-O pacote Windows x64 atende Windows 10/11 x64. O pacote ARM64 é destinado ao Windows 11 ARM64.
+O pacote x64 atende Windows 10 e Windows 11 em computadores Intel/AMD. Em computadores com **Windows 11 ARM64**, o mesmo pacote pode ser executado pela emulação x64 integrada ao Windows. Não é um executável ARM64 nativo e pode ter desempenho inferior. O Windows 10 ARM não oferece emulação x64; não há pacote ARM nativo nesta versão.
 
 ### Linux
 
@@ -49,7 +48,7 @@ O pacote Windows x64 atende Windows 10/11 x64. O pacote ARM64 é destinado ao Wi
 3. Abra a pasta Lumi extraída.
 4. Execute o arquivo **INICIAR_LUMI.sh**.
 
-No Linux x64, o pacote requer glibc 2.34 ou superior. No Linux ARM64, o pacote requer glibc 2.39 ou superior. Outras bibliotecas gráficas do sistema também podem ser necessárias, dependendo da distribuição.
+No Linux x64, o pacote requer glibc 2.34 ou superior. No Linux ARM64, o pacote requer glibc 2.39 ou superior. Dependências gráficas e de áudio do sistema podem variar conforme a distribuição.
 
 ## Alternativa: instalar pelo código-fonte no Windows
 
@@ -87,7 +86,7 @@ O chat por texto funciona sem uma chave TTS. A qualidade, os idiomas, os limites
 
 A personagem provisória é criada automaticamente. Para usar um modelo seu, utilize um arquivo VRM 0.x ou VRM 1.0 que você tenha permissão para usar e coloque-o em:
 
-**Windows:** %APPDATA%\\Lumi\\characters\\custom\\character.vrm
+**Windows:** %APPDATA%\Lumi\characters\custom\character.vrm
 
 **Linux:** ~/.config/Lumi/characters/custom/character.vrm
 
@@ -105,7 +104,7 @@ A memória não grava automaticamente tudo que você diz. Use /remember para reg
 
 ## Dados locais e privacidade
 
-No Windows, configurações, chaves, histórico e áudio temporário ficam normalmente em %APPDATA%\\Lumi. No Linux, ficam normalmente em ~/.config/Lumi.
+No Windows, configurações, chaves, histórico e áudio temporário ficam normalmente em %APPDATA%\Lumi. No Linux, ficam normalmente em ~/.config/Lumi.
 
 As chaves ficam em um arquivo local .env. Não compartilhe esse arquivo, a pasta de dados ou capturas que revelem suas chaves. As mensagens enviadas à Groq e ao provedor TTS selecionado são processadas pelos respectivos serviços.
 
@@ -126,6 +125,7 @@ As chaves ficam em um arquivo local .env. Não compartilhe esse arquivo, a pasta
 - As expressões VRM dependem dos recursos presentes no modelo.
 - Não há entrada de voz pelo microfone, exploração de mundo 3D ou autonomia de NPC nesta versão.
 - O visualizador carrega Three.js e three-vrm de um CDN; precisa de internet para inicializar.
+- A versão Windows ARM64 nativa não está disponível porque a dependência Qt WebEngine ainda não fornece os módulos nativos necessários para esse alvo. Windows 11 ARM pode usar o pacote x64 por emulação.
 - Os pacotes Linux foram construídos em versões específicas do Ubuntu. A compatibilidade depende também das bibliotecas gráficas disponíveis no sistema.
 
 ## Releases e licença
