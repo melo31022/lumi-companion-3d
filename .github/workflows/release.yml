@@ -37,11 +37,6 @@ jobs:
             asset_name: Lumi-Windows-x64
             package_file: Lumi-Windows-x64.zip
             platform: windows
-          - runs_on: windows-11-arm
-            python_architecture: arm64
-            asset_name: Lumi-Windows-ARM64
-            package_file: Lumi-Windows-ARM64.zip
-            platform: windows
           - runs_on: ubuntu-22.04
             python_architecture: x64
             asset_name: Lumi-Linux-x64
@@ -67,10 +62,37 @@ jobs:
           python-version: "3.11"
           architecture: ${{ matrix.python_architecture }}
 
+      - name: Install Linux WebEngine runtime libraries
+        if: matrix.platform == 'linux'
+        run: |
+          sudo apt-get update
+          if apt-cache show libminizip1t64 >/dev/null 2>&1; then
+            MINIZIP_PACKAGE=libminizip1t64
+          else
+            MINIZIP_PACKAGE=libminizip1
+          fi
+          sudo apt-get install -y --no-install-recommends \
+            "$MINIZIP_PACKAGE" \
+            libopus0 \
+            libpulse0 \
+            libva2 \
+            libva-drm2 \
+            libxcb-image0 \
+            libxcb-icccm4 \
+            libxcb-util1 \
+            libxcb-xkb1 \
+            libxkbcommon-x11-0 \
+            libxcb-render-util0 \
+            libxcb-keysyms1 \
+            libxcb-cursor0 \
+            libxcb-shape0 \
+            libx11-xcb1
+
       - name: Install application and packager
         run: |
           python -m pip install --upgrade pip
           python -m pip install .
+          python -c "from PySide6.QtWebEngineCore import QWebEngineSettings; from PySide6.QtWebEngineWidgets import QWebEngineView; print('Qt WebEngine imports OK')"
           python -m pip install "pyinstaller==6.22.3"
 
       - name: Build the portable application
@@ -90,6 +112,11 @@ jobs:
             Select-Object -First 1
           if (!$webPage) {
             throw "The embedded 3D web files are missing from the bundle."
+          }
+          $webEngineProcess = Get-ChildItem "dist/Lumi" -Recurse -Filter "QtWebEngineProcess.exe" |
+            Select-Object -First 1
+          if (!$webEngineProcess) {
+            throw "QtWebEngineProcess.exe is missing from the portable bundle."
           }
           @'
           LUMI - VERSAO PORTATIL
@@ -117,6 +144,11 @@ jobs:
           test -f dist/Lumi/Lumi
           web_page="$(find dist/Lumi -path '*/lumi/ui/web/index.html' -print -quit)"
           test -n "$web_page"
+          web_engine_process="$(find dist/Lumi -type f -name QtWebEngineProcess -print -quit)"
+          if [ -z "$web_engine_process" ]; then
+            echo "QtWebEngineProcess is missing from the portable bundle."
+            exit 1
+          fi
           printf '%s\n' '#!/usr/bin/env bash' 'set -e' 'cd "$(dirname "$0")"' 'exec ./Lumi "$@"' > dist/Lumi/INICIAR_LUMI.sh
           cat > dist/Lumi/LEIA-ME.txt <<'EOF'
           LUMI - VERSAO PORTATIL
@@ -175,6 +207,7 @@ jobs:
           ls -lh release-assets/
 
           if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release delete-asset "$TAG" "Lumi-Windows-ARM64.zip" --yes 2>/dev/null || true
             gh release upload "$TAG" release-assets/* --clobber
           elif [ "$EVENT_NAME" = "workflow_dispatch" ]; then
             gh release create "$TAG" release-assets/* \
