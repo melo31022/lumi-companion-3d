@@ -3,18 +3,18 @@
 ## O arquivo INICIAR_LUMI.bat diz que não encontrou Python
 
 1. Abra o PowerShell.
-2. Digite \`python --version\`.
+2. Digite `python --version`.
 3. A versão precisa ser 3.11.9 ou superior.
 
 Se o comando não funcionar, reinstale Python 3.11.9 ou superior e habilite a opção de adicionar Python ao PATH durante a instalação. Depois, feche e abra novamente o Explorador de Arquivos antes de executar o BAT.
 
-Se \`python --version\` funcionar no PowerShell, mas o BAT não reconhecer Python, envie uma captura da mensagem completa.
+Se `python --version` funcionar no PowerShell, mas o BAT não reconhecer Python, envie uma captura da mensagem completa.
 
 ## O instalador mostra erro ao instalar PySide6 ou Qt WebEngine
 
 Confira se você está usando Python 3.11.9 ou superior e se há espaço livre no disco. Os pacotes gráficos do Qt são grandes. Uma conexão estável com a internet é necessária.
 
-Não apague a pasta \`.venv\` enquanto o instalador estiver aberto. Se a instalação foi interrompida, feche a janela do BAT, apague a pasta \`.venv\` e execute \`INICIAR_LUMI.bat\` novamente.
+Não apague a pasta `.venv` enquanto o instalador estiver aberto. Se a instalação foi interrompida, feche a janela do BAT, apague a pasta `.venv` e execute `INICIAR_LUMI.bat` novamente.
 
 ## A janela abre, mas o painel 3D fica vazio
 
@@ -42,10 +42,10 @@ O chat por texto continua disponível mesmo quando o TTS falha.
 
 Confira se o arquivo é um VRM 0.x ou VRM 1.0 válido e se está no caminho exato:
 
-\`lumi/assets/characters/custom/character.vrm\`
+`lumi/assets/characters/custom/character.vrm`
 
 Se o arquivo não carregar, a Lumi deve manter o avatar procedural de teste.
 
 ## Ao pedir ajuda
 
-Envie a mensagem completa do erro ou uma captura da janela. Antes de compartilhar, esconda chaves de API, tokens, arquivos \`.env\` e informações pessoais.
+Envie a mensagem completa do erro ou uma captura da janela. Antes de compartilhar, esconda chaves de API, tokens, arquivos `.env` e informações pessoais.
