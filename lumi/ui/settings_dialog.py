@@ -66,7 +66,7 @@ class SettingsDialog(QDialog):
         self.voice_style.addItem("Natural", "natural")
         self.voice_style.addItem("Energética e expressiva", "energetic")
         self.voice_style.addItem("Suave e tranquila", "soft")
-        self.voice_style.setCurrentIndex(max(0, self.voice_style.findData(settings.get("voice_style", "natural")))
+        self.voice_style.setCurrentIndex(max(0, self.voice_style.findData(settings.get("voice_style", "natural"))))
 
         self.piper_voice = QComboBox()
         self.piper_voice.addItem("Faber · português brasileiro", "pt_BR-faber-medium")
