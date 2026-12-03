@@ -4,6 +4,13 @@ on:
   push:
     tags:
       - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (example: v1.0.0)"
+        required: true
+        default: "v1.0.0"
+        type: string
 
 permissions:
   contents: write
@@ -18,4 +25,18 @@ jobs:
       - name: Create source-only GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "${GITHUB_REF_NAME}" --title "Lumi ${GITHUB_REF_NAME}" --generate-notes --verify-tag
+          REQUESTED_TAG: ${{ inputs.tag }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if [ "${GITHUB_EVENT_NAME}" = "workflow_dispatch" ]; then
+            TAG="$REQUESTED_TAG"
+          fi
+          if [ -z "$TAG" ] || [ "$TAG" = "main" ]; then
+            echo "A valid version tag is required."
+            exit 1
+          fi
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG already exists; nothing to do."
+          else
+            gh release create "$TAG" --target main --title "Lumi $TAG" --generate-notes
+          fi
