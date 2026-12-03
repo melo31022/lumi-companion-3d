@@ -15,8 +15,14 @@ const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 80);
 camera.position.set(0, 1.35, 5.7);
 camera.lookAt(0, 1.16, 0);
 
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+// Keep GPU use predictable on integrated graphics and low-memory laptops.
+const renderer = new THREE.WebGLRenderer({
+  canvas,
+  antialias: false,
+  alpha: false,
+  powerPreference: "low-power"
+});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.15));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.15;
@@ -43,7 +49,8 @@ let talking = false;
 let emotion = "neutral";
 let blinkTimer = 0;
 let blinkValue = 0;
-let lastTime = 0;
+let lastFrameTime = 0;
+const FRAME_INTERVAL = 1000 / 30;
 let proceduralParts = null;
 
 function material(color, roughness = 0.85) {
@@ -179,8 +186,12 @@ function resize() {
 
 function animate(time) {
   requestAnimationFrame(animate);
-  const delta = lastTime ? Math.min((time - lastTime) / 1000, 0.05) : 0;
-  lastTime = time;
+
+  // A stable 30 FPS is sufficient for idle motion and approximate lip sync.
+  if (lastFrameTime && time - lastFrameTime < FRAME_INTERVAL) return;
+  const elapsed = lastFrameTime ? time - lastFrameTime : FRAME_INTERVAL;
+  const delta = Math.min(elapsed / 1000, 0.05);
+  lastFrameTime = time;
 
   if (avatar && !vrm) {
     avatar.position.y = Math.sin(time * 0.0015) * 0.025;

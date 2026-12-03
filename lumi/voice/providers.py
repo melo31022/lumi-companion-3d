@@ -22,6 +22,25 @@ class TTSProvider:
 def _audio_target() -> Path:
     target_dir = get_data_dir() / "audio-cache"
     target_dir.mkdir(parents=True, exist_ok=True)
+
+    # Keep only a small rolling cache; old responses are temporary files.
+    def modified_at(path: Path) -> float:
+        try:
+            return path.stat().st_mtime
+        except OSError:
+            return 0.0
+
+    old_files = sorted(
+        target_dir.glob("lumi-*.mp3"),
+        key=modified_at,
+        reverse=True,
+    )
+    for old_file in old_files[4:]:
+        try:
+            old_file.unlink(missing_ok=True)
+        except OSError:
+            pass
+
     return target_dir / f"lumi-{uuid.uuid4().hex}.mp3"
 
 
