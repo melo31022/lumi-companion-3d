@@ -15,7 +15,7 @@ Esse avatar é provisório e não representa o visual anime final planejado.
 
 1. Obtenha um modelo VRM que você tenha permissão para usar.
 2. Confira se o arquivo é compatível com VRM 0.x ou VRM 1.0.
-3. Renomeie o arquivo para \`character.vrm\`.
+3. Renomeie o arquivo para `character.vrm`.
 4. Coloque-o nesta pasta do projeto:
 
 ~~~text
@@ -32,11 +32,11 @@ O projeto não distribui modelos de personagem de terceiros. Confira a licença 
 
 ## Emoções e movimento da boca
 
-O controlador trabalha com estas emoções: \`neutral\`, \`happy\`, \`sad\`, \`angry\`, \`surprised\` e \`thinking\`.
+O controlador trabalha com estas emoções: `neutral`, `happy`, `sad`, `angry`, `surprised` e `thinking`.
 
 Nem todo VRM implementa todas as expressões. O visualizador tenta associar as emoções aos presets disponíveis; por isso, o resultado pode variar entre modelos.
 
-Durante a fala, o visualizador tenta usar o preset de boca \`aa\`. A sincronização atual é aproximada, não uma animação labial precisa por fonema.
+Durante a fala, o visualizador tenta usar o preset de boca `aa`. A sincronização atual é aproximada, não uma animação labial precisa por fonema.
 
 ## Desempenho
 
