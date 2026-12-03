@@ -3,9 +3,14 @@ import pytest
 from lumi.voice.providers import (
     ElevenLabsProvider,
     FishAudioProvider,
+    PiperProvider,
     TTSProviderError,
     create_tts_provider,
 )
+
+
+def test_provider_factory_selects_piper_without_api_key():
+    assert isinstance(create_tts_provider("piper"), PiperProvider)
 
 
 def test_provider_factory_selects_fish_audio():
