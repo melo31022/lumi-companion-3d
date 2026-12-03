@@ -4,19 +4,19 @@
 ![Python](https://img.shields.io/badge/Python-3.11.9%2B-3776AB?logo=python&logoColor=white)
 ![License](https://img.shields.io/badge/licen%C3%A7a-MIT-8A63D2)
 
-A **Lumi** é um aplicativo desktop com personagem 3D em estilo anime, conversa por texto, respostas em voz e memória local. A personagem procedural incluída serve como protótipo e pode ser substituída por um modelo VRM próprio.
-
-> **Estado:** versão inicial funcional. A personagem procedural é simples e não representa um modelo anime finalizado.
+A **Lumi** é uma companheira virtual para desktop: conversa por texto, responde em voz e aparece como um personagem humanoide 3D de estilo cúbico. A interface foi redesenhada com foco no chat e na personagem, sem painéis técnicos desnecessários.
 
 ## Recursos
 
-- Interface desktop feita com Python e PySide6.
-- Personagem 3D procedural criada automaticamente.
-- Carregamento de modelos VRM 0.x e 1.0 colocados pelo usuário.
-- Chat com IA pela API da Groq.
+- Interface desktop em Python e PySide6.
+- Personagem humanoide cúbica, construída em 3D com formas de bloco, animações leves e expressões.
+- Carregamento opcional de modelos VRM 0.x e VRM 1.0.
+- Conversa com IA pela API da Groq.
+- Personalidade casual, curiosa, bem-humorada e amigável.
 - Histórico e notas salvas explicitamente em SQLite.
-- Voz de saída por Fish Audio ou ElevenLabs.
-- Expressões básicas e movimento aproximado da boca durante o áudio.
+- **Piper TTS:** voz local, gratuita, sem API Key e sem limite de requisições por minuto.
+- Fish Audio e ElevenLabs como provedores online opcionais.
+- Reprodução de voz, movimento da boca e expressões.
 - Português brasileiro, inglês, espanhol e seleção automática de idioma.
 
 ## Baixar
@@ -29,9 +29,9 @@ Acesse [Releases](https://github.com/melo31022/lumi-companion-3d/releases/latest
 | **Lumi-Linux-x64.tar.gz** | Linux x64, glibc 2.34 ou superior |
 | **Source code (zip)** | Código-fonte automático do GitHub |
 
-**Não há pacote Linux ARM64 nesta versão.** O pacote Windows é x64. Em Windows 11 ARM64, ele pode funcionar pela emulação x64 integrada ao sistema, mas não é uma compilação ARM nativa. Windows 10 ARM não é suportado por esse pacote.
+**Não há pacote Linux ARM64.** O pacote Windows é x64. Em Windows 11 ARM64, ele pode funcionar pela emulação x64 integrada ao sistema, mas não é uma compilação ARM nativa. Windows 10 ARM não é suportado por esse pacote.
 
-Os pacotes portáteis incluem Python e as dependências. Não é necessário instalar Python para usar o executável.
+Os pacotes incluem Python e o motor Piper. Não é necessário instalar Python para usar o executável.
 
 ### Windows
 
@@ -49,49 +49,43 @@ Não mova o executável para fora da pasta extraída.
 3. Abra a pasta `Lumi`.
 4. Execute `./INICIAR_LUMI.sh`.
 
-O pacote requer glibc 2.34 ou superior. Algumas bibliotecas gráficas e de áudio podem precisar estar instaladas pela distribuição.
-
-## Executar pelo código-fonte no Windows
-
-Use este método para modificar o projeto. Requer Python 3.11.9 ou superior e internet na primeira execução.
-
-1. Baixe o [ZIP da branch main](https://github.com/melo31022/lumi-companion-3d/archive/refs/heads/main.zip).
-2. Extraia o ZIP.
-3. Abra a pasta extraída.
-4. Dê dois cliques em `INICIAR_LUMI.bat`.
-
-O inicializador cria um ambiente virtual e instala as dependências automaticamente.
-
-## Configuração
+## Primeira configuração
 
 Abra **Configurações** dentro do aplicativo.
 
-### Groq
+### Inteligência
 
 - Cole sua Groq API Key.
-- Confira o identificador do modelo. O padrão é `openai/gpt-oss-120b`; use outro modelo se ele não estiver disponível na sua conta.
+- Confira o identificador do modelo. O padrão é `openai/gpt-oss-120b`; use outro modelo se ele não estiver disponível para sua conta.
 - Escolha o idioma automático ou um idioma específico.
 
 ### Voz
 
-A voz é apenas de saída: você digita e a Lumi responde em texto e áudio. Não há entrada pelo microfone nesta versão.
+O provedor padrão é **Piper**, que roda localmente:
 
-- **Fish Audio:** informe a API Key e, quando necessário, o Voice ID.
-- **ElevenLabs:** informe a API Key e o Voice ID.
+- Não precisa de API Key.
+- Não depende de cota de serviço remoto nem de limite de 30 requisições por minuto.
+- Na primeira fala, baixa o modelo de voz pt-BR escolhido (aproximadamente 63 MB).
+- Depois do download, gera áudio localmente e pode funcionar sem internet.
+- As vozes brasileiras disponíveis no seletor são Faber, Cadu e Jeff.
 
-O chat por texto funciona sem uma chave TTS. Limites, idiomas, qualidade e eventuais custos dependem do provedor e da conta utilizada.
+Fish Audio e ElevenLabs continuam disponíveis para quem prefere usar uma API externa. Os limites e custos desses serviços dependem da conta.
 
-## Usar um modelo VRM próprio
+A Lumi gera voz de saída. Ela não recebe áudio pelo microfone nesta versão.
 
-Coloque um arquivo VRM que você tenha permissão para usar em:
+## Personagem 3D
+
+Sem um VRM personalizado, a Lumi usa o novo personagem humanoide cúbico procedural. Ele tem corpo completo, cabelo em blocos, roupa, rosto, olhos, expressões e animações simples.
+
+Para usar um modelo VRM próprio, coloque um arquivo compatível em:
 
 **Windows:** `%APPDATA%\Lumi\characters\custom\character.vrm`
 
 **Linux:** `~/.config/Lumi/characters/custom/character.vrm`
 
-Crie as pastas se necessário e reinicie a Lumi. O modelo não é incluído no pacote. Consulte [Modelos de personagem](docs/CHARACTER_MODELS.md).
+Crie as pastas se necessário e reinicie a Lumi. O projeto não redistribui modelos 3D de terceiros. Confira a licença de qualquer modelo que você adicionar.
 
-## Comandos de memória
+## Memória
 
 | Comando | Função |
 | --- | --- |
@@ -103,12 +97,12 @@ A Lumi não grava automaticamente tudo o que você diz. Use `/remember` para gua
 
 ## Dados e privacidade
 
-As configurações, chaves, histórico, áudio temporário e modelo VRM pessoal ficam na pasta de dados local:
+As configurações, chaves, histórico, áudio temporário, vozes baixadas e modelo VRM pessoal ficam na pasta local:
 
 - Windows: `%APPDATA%\Lumi`
 - Linux: `~/.config/Lumi`
 
-As chaves ficam em um arquivo local `.env`. Não compartilhe esse arquivo nem capturas que revelem suas chaves. As mensagens enviadas à Groq e ao provedor TTS selecionado são processadas por esses serviços externos.
+As chaves ficam em um arquivo local `.env`. Não compartilhe esse arquivo nem capturas que revelem suas chaves. As mensagens enviadas à Groq e aos provedores TTS online são processadas por esses serviços. O Piper sintetiza localmente.
 
 ## Documentação
 
@@ -119,19 +113,18 @@ As chaves ficam em um arquivo local `.env`. Não compartilhe esse arquivo nem ca
 - [Adicionar um modelo VRM](docs/CHARACTER_MODELS.md)
 - [Publicar uma versão](docs/RELEASING.md)
 - [Histórico de alterações](CHANGELOG.md)
+- [Avisos de terceiros](THIRD_PARTY_NOTICES.md)
 
 ## Limitações conhecidas
 
-- A personagem procedural é composta por formas geométricas simples.
+- A personagem cúbica é procedural; não é um modelo artístico externo com rig completo.
 - A sincronização labial é aproximada, não fonema por fonema.
 - As expressões VRM dependem dos recursos do modelo.
 - Não há entrada de voz pelo microfone, mundo 3D explorável ou autonomia de NPC.
 - O visualizador usa Three.js e three-vrm de um CDN; precisa de internet para inicializar o avatar.
-- O pacote Linux publicado é somente x64. Não há pacote Linux ARM64 nesta versão.
 - O pacote Windows x64 pode ser emulado no Windows 11 ARM64, com possível perda de desempenho.
-
-O pacote portátil tem tamanho elevado porque inclui o runtime do Qt WebEngine/Chromium necessário para exibir o avatar 3D. Isso aumenta o download, mas não significa que o aplicativo use a mesma quantidade de memória RAM durante a execução.
+- O motor Piper é local; o primeiro uso baixa o modelo de voz pt-BR selecionado.
 
 ## Licença
 
-MIT. Consulte [LICENSE](LICENSE).
+O código original da Lumi é MIT. Consulte [LICENSE](LICENSE) e [avisos de terceiros](THIRD_PARTY_NOTICES.md) para as dependências distribuídas.
