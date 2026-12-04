@@ -4,7 +4,7 @@ from html import escape
 from pathlib import Path
 
 from PySide6.QtCore import QEasingCurve, QPropertyAnimation, QUrl, Qt
-from PySide6.QtMultimedia import QAudioOutput, QMediaPlayer
+from PySide6.QtMultimedia import QAudioOutput, QMediaDevices, QMediaPlayer
 from PySide6.QtWidgets import (
     QFrame,
     QFileDialog,
@@ -44,8 +44,11 @@ class MainWindow(QMainWindow):
         self.voice_worker: FunctionWorker | None = None
         self.voice_enabled = bool(self.settings_store.load().get("voice_enabled", True))
         self.audio_output = QAudioOutput(self)
+        self.media_devices = QMediaDevices(self)
+        self.media_devices.audioOutputsChanged.connect(self._apply_audio_output_settings)
         self.media_player = QMediaPlayer(self)
         self.media_player.setAudioOutput(self.audio_output)
+        self._apply_audio_output_settings()
         self.media_player.playbackStateChanged.connect(self._audio_state_changed)
         self._audio_path: Path | None = None
         self._pending_spoken_result: dict[str, str] | None = None
@@ -415,6 +418,21 @@ class MainWindow(QMainWindow):
         worker.deleteLater()
         self._update_input_state()
 
+    def _apply_audio_output_settings(self) -> None:
+        selected_id = str(
+            self.settings_store.load().get("audio_output_device", "") or ""
+        )
+        devices = self.media_devices.audioOutputs()
+        selected = None
+        if selected_id:
+            selected = next(
+                (device for device in devices if bytes(device.id()).hex() == selected_id),
+                None,
+            )
+        if selected is None:
+            selected = self.media_devices.defaultAudioOutput()
+        self.audio_output.setDevice(selected)
+
     def _audio_state_changed(self, state) -> None:
         if state == QMediaPlayer.PlaybackState.StoppedState:
             self.character_view.set_talking(False)
@@ -465,6 +483,7 @@ class MainWindow(QMainWindow):
         if dialog.exec():
             settings = self.settings_store.load()
             self._apply_display_settings()
+            self._apply_audio_output_settings()
             self.character_view.set_performance_profile(
                 settings.get("performance_profile", "balanced")
             )
