@@ -337,7 +337,7 @@ async function loadModel(url, displayName = "Modelo 3D") {
       root = new THREE.Group();
       root.add(new THREE.Mesh(
         geometry,
-        new THREE.MeshStandardMaterial({ color: "#b9add7", roughness: 0.82 })
+        new THREE.MeshStandardMaterial({ color: "#89a79c", roughness: 0.82 })
       ));
     } else {
       throw new Error("Formato não suportado. Use VRM, GLB, glTF, FBX, OBJ ou STL.");
