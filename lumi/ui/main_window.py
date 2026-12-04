@@ -3,7 +3,7 @@ from __future__ import annotations
 from html import escape
 from pathlib import Path
 
-from PySide6.QtCore import QUrl, Qt, QSize
+from PySide6.QtCore import QEasingCurve, QPropertyAnimation, QUrl, Qt
 from PySide6.QtMultimedia import QAudioOutput, QMediaPlayer
 from PySide6.QtWidgets import (
     QFrame,
@@ -48,6 +48,10 @@ class MainWindow(QMainWindow):
         self.media_player.setAudioOutput(self.audio_output)
         self.media_player.playbackStateChanged.connect(self._audio_state_changed)
         self._audio_path: Path | None = None
+        self._pending_spoken_result: dict[str, str] | None = None
+        self._speech_generation = 0
+        self._window_fade: QPropertyAnimation | None = None
+        self._fade_started = False
 
         central = QWidget()
         page = QVBoxLayout(central)
@@ -99,6 +103,9 @@ class MainWindow(QMainWindow):
         character_layout.addLayout(avatar_header)
 
         self.character_view = CharacterView()
+        self.character_view.set_performance_profile(
+            self.settings_store.load().get("performance_profile", "balanced")
+        )
         self.character_view.setMinimumWidth(0)
         self.character_view.setSizePolicy(
             QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding
@@ -183,6 +190,21 @@ class MainWindow(QMainWindow):
                 "Oi! Eu sou a Lumi. Pode puxar assunto, contar como foi seu dia ou pedir ajuda com alguma coisa."
             )
 
+    def showEvent(self, event) -> None:
+        super().showEvent(event)
+        if self._fade_started:
+            return
+        self._fade_started = True
+        if not bool(self.settings_store.load().get("ui_animations", True)):
+            return
+        self.setWindowOpacity(0.0)
+        self._window_fade = QPropertyAnimation(self, b"windowOpacity", self)
+        self._window_fade.setDuration(190)
+        self._window_fade.setStartValue(0.0)
+        self._window_fade.setEndValue(1.0)
+        self._window_fade.setEasingCurve(QEasingCurve.Type.OutCubic)
+        self._window_fade.start()
+
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)
         self._update_responsive_layout()
@@ -235,19 +257,19 @@ class MainWindow(QMainWindow):
         if role == "user":
             html = (
                 "<table width='100%' cellspacing='0' cellpadding='0'><tr><td align='right'>"
-                "<table cellspacing='0' cellpadding='11' style='background-color:#3b3150; "
+                "<table cellspacing='0' cellpadding='11' style='background-color:#263a38; "
                 "border-radius:13px;'><tr><td>"
-                f"<span style='color:#d9c9f3;font-size:9pt;font-weight:600'>VOCÊ</span><br>"
-                f"<span style='color:#ffffff'>{safe}</span>"
+                f"<span style='color:#b9d3ca;font-size:9pt;font-weight:600'>VOCÊ</span><br>"
+                f"<span style='color:#f4f7f5'>{safe}</span>"
                 "</td></tr></table></td></tr></table><br>"
             )
         else:
             html = (
                 "<table width='100%' cellspacing='0' cellpadding='0'><tr><td align='left'>"
-                "<table cellspacing='0' cellpadding='11' style='background-color:#262330; "
+                "<table cellspacing='0' cellpadding='11' style='background-color:#202b2d; "
                 "border-radius:13px;'><tr><td>"
-                "<span style='color:#c6afe9;font-size:9pt;font-weight:600'>LUMI</span><br>"
-                f"<span style='color:#eeeaf6'>{safe}</span>"
+                "<span style='color:#91b5a9;font-size:9pt;font-weight:600'>LUMI</span><br>"
+                f"<span style='color:#edf2ef'>{safe}</span>"
                 "</td></tr></table></td></tr></table><br>"
             )
         self.transcript.append(html)
@@ -258,9 +280,16 @@ class MainWindow(QMainWindow):
 
     def _send_message(self) -> None:
         text = self.message_input.text().strip()
-        if not text or (self.worker and self.worker.isRunning()):
+        if (
+            not text
+            or (self.worker and self.worker.isRunning())
+            or (self.voice_worker and self.voice_worker.isRunning())
+        ):
             return
+        self._speech_generation += 1
+        self._pending_spoken_result = None
         self.media_player.stop()
+        self.character_view.set_talking(False)
         self.message_input.clear()
 
         if text.startswith("/remember "):
@@ -294,13 +323,19 @@ class MainWindow(QMainWindow):
         self.worker.start()
 
     def _on_response(self, result: dict[str, str]) -> None:
-        message = result["message"]
-        self._append_message("assistant", message)
+        if self.voice_enabled:
+            # Keep the text hidden until its audio is ready; both become visible
+            # in the same UI event, so the transcript and speech start together.
+            self._pending_spoken_result = result
+            self._speak(result["message"])
+        else:
+            self._display_response(result)
+
+    def _display_response(self, result: dict[str, str]) -> None:
+        self._append_message("assistant", result["message"])
         self.character_view.set_emotion(result.get("emotion", "neutral"))
         self.status_label.setText("Pronta para conversar")
         self.avatar_state.setText("●  ONLINE")
-        if self.voice_enabled:
-            self._speak(message)
 
     def _on_error(self, error: str) -> None:
         self._append_message(
@@ -312,23 +347,47 @@ class MainWindow(QMainWindow):
         self.avatar_state.setText("●  ERROR")
 
     def _worker_finished(self) -> None:
-        self.send_button.setEnabled(True)
-        self.message_input.setEnabled(True)
-        self.message_input.setFocus()
         self.worker = None
+        self._update_input_state()
+
+    def _update_input_state(self) -> None:
+        busy = bool(
+            (self.worker and self.worker.isRunning())
+            or (self.voice_worker and self.voice_worker.isRunning())
+        )
+        self.send_button.setEnabled(not busy)
+        self.message_input.setEnabled(not busy)
+        if not busy:
+            self.message_input.setFocus()
 
     def _speak(self, text: str) -> None:
         if self.voice_worker and self.voice_worker.isRunning():
+            self._voice_error("A síntese anterior ainda está em andamento.", self._speech_generation)
             return
-        self.status_label.setText("Preparando a voz...")
+        self.status_label.setText("Preparando áudio e texto...")
+        self.avatar_state.setText("●  VOICE PREP")
         manager = VoiceManager(self.settings_store)
-        self.voice_worker = FunctionWorker(lambda: manager.synthesize(text), self)
-        self.voice_worker.succeeded.connect(self._play_audio)
-        self.voice_worker.failed.connect(self._voice_error)
-        self.voice_worker.finished.connect(self._voice_worker_finished)
-        self.voice_worker.start()
+        generation = self._speech_generation
+        worker = FunctionWorker(lambda: manager.synthesize(text), self)
+        self.voice_worker = worker
+        worker.succeeded.connect(
+            lambda path, token=generation: self._play_audio(path, token)
+        )
+        worker.failed.connect(
+            lambda error, token=generation: self._voice_error(error, token)
+        )
+        worker.finished.connect(
+            lambda finished_worker=worker: self._voice_worker_finished(finished_worker)
+        )
+        worker.start()
 
-    def _play_audio(self, path: Path) -> None:
+    def _play_audio(self, path: Path, generation: int) -> None:
+        if generation != self._speech_generation or not self.voice_enabled:
+            return
+        result = self._pending_spoken_result
+        if result is not None:
+            self._display_response(result)
+            self._pending_spoken_result = None
         self._audio_path = Path(path)
         self.media_player.setSource(QUrl.fromLocalFile(str(self._audio_path)))
         self.media_player.play()
@@ -336,13 +395,21 @@ class MainWindow(QMainWindow):
         self.status_label.setText("Falando...")
         self.avatar_state.setText("●  SPEAKING")
 
-    def _voice_error(self, error: str) -> None:
+    def _voice_error(self, error: str, generation: int) -> None:
+        if generation != self._speech_generation:
+            return
+        result = self._pending_spoken_result
+        if result is not None:
+            self._display_response(result)
+            self._pending_spoken_result = None
         self.character_view.set_talking(False)
-        self.status_label.setText(f"Texto pronto · voz indisponível: {error}")
+        self.status_label.setText(f"Texto exibido · voz indisponível: {error}")
         self.avatar_state.setText("●  ONLINE")
 
-    def _voice_worker_finished(self) -> None:
-        self.voice_worker = None
+    def _voice_worker_finished(self, worker: FunctionWorker) -> None:
+        if self.voice_worker is worker:
+            self.voice_worker = None
+        self._update_input_state()
 
     def _audio_state_changed(self, state) -> None:
         if state == QMediaPlayer.PlaybackState.StoppedState:
@@ -357,8 +424,14 @@ class MainWindow(QMainWindow):
         settings["voice_enabled"] = self.voice_enabled
         self.settings_store.save(settings)
         if not self.voice_enabled:
+            self._speech_generation += 1
             self.media_player.stop()
+            self.character_view.set_talking(False)
+            if self._pending_spoken_result is not None:
+                self._display_response(self._pending_spoken_result)
+                self._pending_spoken_result = None
             self.status_label.setText("Voz desativada")
+            self.avatar_state.setText("●  ONLINE")
         self.voice_button.setText("Voz ligada" if self.voice_enabled else "Voz desligada")
 
     def _import_model(self) -> None:
@@ -388,6 +461,9 @@ class MainWindow(QMainWindow):
         if dialog.exec():
             settings = self.settings_store.load()
             self._apply_display_settings()
+            self.character_view.set_performance_profile(
+                settings.get("performance_profile", "balanced")
+            )
             model_path = str(settings.get("character_model_path") or "").strip()
             if model_path and Path(model_path).is_file():
                 self.character_view.load_model(model_path)
