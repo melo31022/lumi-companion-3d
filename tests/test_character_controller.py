@@ -47,7 +47,7 @@ def test_imported_model_is_passed_to_view(tmp_path):
     assert model.name in view.fake_page.scripts[-1]
 
 
-def test_reset_restores_builtin_avatar():
+def test_reset_clears_current_avatar():
     view = FakeWebView()
     CharacterController(view).reset_avatar()
     assert "resetAvatar()" in view.fake_page.scripts[-1]
