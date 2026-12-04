@@ -132,7 +132,7 @@ function animateVrmIdle(time) {
     b.spine.node.rotation.x = b.spine.x + breath * 0.012;
     b.spine.node.rotation.y = b.spine.y + sway * 0.012;
   }
-  if (b.chest && b.chest !== b.spine) b.chest.node.rotation.x = b.chest.x + breath * 0.009;
+  if (b.chest && b.chest.node !== b.spine?.node) b.chest.node.rotation.x = b.chest.x + breath * 0.009;
   if (b.leftArm) b.leftArm.node.rotation.z = b.leftArm.z - 0.018 - Math.sin(time * 0.0012) * 0.018 - talkingMotion * Math.max(0, Math.sin(time * 0.004)) * 0.12;
   if (b.rightArm) b.rightArm.node.rotation.z = b.rightArm.z + 0.018 + Math.sin(time * 0.0012 + 1.2) * 0.018 + talkingMotion * Math.max(0, Math.sin(time * 0.004 + 1.2)) * 0.14;
   if (b.leftShoulder) b.leftShoulder.node.rotation.x = b.leftShoulder.x + breath * 0.012;
@@ -507,7 +507,7 @@ function animate(time) {
   if (document.hidden) { lastFrameTime = time; return; }
   if (lastFrameTime && time - lastFrameTime < frameInterval) return;
   const rawDelta = (time - (lastFrameTime || time - frameInterval)) / 1000;
-  const delta = Math.max(0.001, Math.min(rawDelta, 1 / 30));
+  const delta = Math.max(0.001, Math.min(rawDelta, 0.05));
   lastFrameTime = time;
   fpsFrames += 1;
   if (!lastFpsSample) lastFpsSample = time;
