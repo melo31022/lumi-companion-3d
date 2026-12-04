@@ -1,25 +1,20 @@
 # Modelos de personagem
 
-## Personagem cúbico padrão
+## Sem modelo padrão
 
-Quando nenhum modelo personalizado está selecionado, a Lumi cria um personagem humanoide 3D procedural inspirado em personagens geométricos de jogos:
-
-- Cabeça, tronco, braços, mãos, pernas e calçados em formas de bloco.
-- Cabelo em blocos, rosto, olhos, sobrancelhas e boca.
-- Roupa estilizada com detalhes simples.
-- Movimento idle, gestos discretos, piscadas e movimento da boca durante o áudio.
+A Lumi não inclui um personagem 3D de demonstração ou de teste. Ao abrir o aplicativo sem um modelo importado, a área 3D fica vazia até você selecionar um arquivo.
 
 ## Importar um modelo pela interface
 
 1. Abra a Lumi.
-2. Clique em **Trocar modelo** abaixo do personagem, ou abra **Configurações**.
+2. Clique em **Trocar modelo** abaixo da área 3D, ou abra **Configurações**.
 3. Na seção **Personagem 3D**, clique em **Importar modelo 3D**.
 4. Selecione o arquivo.
 5. Aguarde a cópia e o carregamento do modelo.
 
 A Lumi salva o arquivo importado na pasta de dados do aplicativo e memoriza o caminho. Você não precisa manter o arquivo original no mesmo lugar.
 
-Também é possível voltar ao personagem cúbico por Configurações → **Usar personagem padrão**.
+Para retirar o modelo atual, abra Configurações → **Personagem 3D** → **Remover modelo**. A área 3D ficará vazia; nenhum modelo de demonstração será carregado.
 
 ## Formatos aceitos
 
