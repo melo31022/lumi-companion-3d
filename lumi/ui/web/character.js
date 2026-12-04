@@ -85,88 +85,106 @@ function cube(parent, name, color, position, size, options = {}) {
 
 function createPrototype() {
   const root = new THREE.Group();
-  root.name = "LumiCubeHuman";
+  root.name = "LumiMinimalHumanoid";
 
   const colors = {
-    skin: "#dca98f",
-    skinLight: "#e8b99f",
-    hair: "#302d29",
-    hairLight: "#4a4038",
-    hoodie: "#587970",
-    hoodieLight: "#78978c",
-    hoodieDark: "#405c55",
-    eyes: "#392f29",
-    white: "#fffaf2",
-    accent: "#dfbd7d",
-    shoes: "#292f30"
+    body: "#dce3df",
+    bodyShade: "#b9c6c0",
+    skin: "#e7c2ad",
+    skinShade: "#d3a58f",
+    hair: "#343b38",
+    eye: "#35413d",
+    white: "#fffdf8",
+    mouth: "#925e5a",
+    accent: "#6f978a",
+    shoes: "#343c3a"
   };
 
-  // Legs and chunky sneakers: a complete, readable humanoid silhouette.
-  cube(root, "left-leg", "#373044", [-0.235, 0.48, 0], [0.31, 0.72, 0.36]);
-  cube(root, "right-leg", "#373044", [0.235, 0.48, 0], [0.31, 0.72, 0.36]);
-  cube(root, "left-shoe", colors.shoes, [-0.24, 0.105, 0.075], [0.38, 0.19, 0.53]);
-  cube(root, "right-shoe", colors.shoes, [0.24, 0.105, 0.075], [0.38, 0.19, 0.53]);
-  cube(root, "left-sole", "#aaa1b8", [-0.24, 0.035, 0.08], [0.39, 0.045, 0.54]);
-  cube(root, "right-sole", "#aaa1b8", [0.24, 0.035, 0.08], [0.39, 0.045, 0.54]);
+  function ellipsoid(parent, name, color, position, scale) {
+    const mesh = new THREE.Mesh(
+      new THREE.SphereGeometry(1, 14, 10),
+      mat(color, 0.88)
+    );
+    mesh.name = name;
+    mesh.position.set(...position);
+    mesh.scale.set(...scale);
+    parent.add(mesh);
+    return mesh;
+  }
 
-  // Oversized hoodie, cuffs and a small front detail.
-  cube(root, "hoodie-body", colors.hoodie, [0, 1.19, 0], [0.91, 0.92, 0.55]);
-  cube(root, "hoodie-pocket", colors.hoodieDark, [0, 0.99, 0.286], [0.48, 0.22, 0.035]);
-  cube(root, "hoodie-zip", colors.hoodieLight, [0, 1.19, 0.285], [0.025, 0.65, 0.018]);
-  cube(root, "hoodie-string-left", colors.white, [-0.105, 1.48, 0.30], [0.025, 0.19, 0.025]);
-  cube(root, "hoodie-string-right", colors.white, [0.105, 1.48, 0.30], [0.025, 0.19, 0.025]);
-  cube(root, "hoodie-star", colors.accent, [0.28, 1.30, 0.302], [0.09, 0.09, 0.025]);
+  // Simple articulated legs and feet.
+  const legLeft = new THREE.Group();
+  legLeft.position.set(-0.205, 0.91, 0);
+  root.add(legLeft);
+  cube(legLeft, "left-leg", colors.body, [0, -0.30, 0], [0.27, 0.62, 0.29]);
+  ellipsoid(legLeft, "left-knee", colors.body, [0, -0.02, 0.015], [0.145, 0.15, 0.15]);
+  cube(legLeft, "left-foot", colors.shoes, [0, -0.68, 0.07], [0.34, 0.17, 0.45]);
 
-  // Arms are separate pivots, allowing subtle gestures while talking.
+  const legRight = new THREE.Group();
+  legRight.position.set(0.205, 0.91, 0);
+  root.add(legRight);
+  cube(legRight, "right-leg", colors.body, [0, -0.30, 0], [0.27, 0.62, 0.29]);
+  ellipsoid(legRight, "right-knee", colors.body, [0, -0.02, 0.015], [0.145, 0.15, 0.15]);
+  cube(legRight, "right-foot", colors.shoes, [0, -0.68, 0.07], [0.34, 0.17, 0.45]);
+
+  // Plain geometric torso: deliberately a base model, not a detailed outfit.
+  cube(root, "torso", colors.body, [0, 1.30, 0], [0.82, 0.86, 0.43]);
+  cube(root, "waist", colors.bodyShade, [0, 0.84, 0], [0.56, 0.24, 0.35]);
+  cube(root, "chest-accent", colors.accent, [0, 1.40, 0.222], [0.12, 0.18, 0.025]);
+  cube(root, "neck", colors.skin, [0, 1.82, 0], [0.22, 0.22, 0.23]);
+
+  // Independent arm pivots keep gestures inexpensive and easy to animate.
   const armLeft = new THREE.Group();
-  armLeft.position.set(-0.53, 1.48, 0);
+  armLeft.position.set(-0.49, 1.57, 0);
   root.add(armLeft);
-  cube(armLeft, "left-sleeve", colors.hoodie, [-0.035, -0.31, 0], [0.32, 0.72, 0.38]);
-  cube(armLeft, "left-cuff", colors.hoodieDark, [-0.035, -0.64, 0.015], [0.33, 0.12, 0.39]);
-  cube(armLeft, "left-hand", colors.skin, [-0.035, -0.79, 0.035], [0.23, 0.20, 0.25]);
+  ellipsoid(armLeft, "left-shoulder", colors.body, [0, -0.04, 0], [0.17, 0.17, 0.17]);
+  cube(armLeft, "left-upper-arm", colors.body, [-0.015, -0.28, 0], [0.23, 0.52, 0.25]);
+  ellipsoid(armLeft, "left-elbow", colors.bodyShade, [-0.015, -0.53, 0], [0.12, 0.12, 0.13]);
+  cube(armLeft, "left-forearm", colors.body, [-0.015, -0.72, 0], [0.20, 0.38, 0.22]);
+  ellipsoid(armLeft, "left-hand", colors.skin, [-0.015, -0.96, 0.02], [0.12, 0.15, 0.12]);
 
   const armRight = new THREE.Group();
-  armRight.position.set(0.53, 1.48, 0);
+  armRight.position.set(0.49, 1.57, 0);
   root.add(armRight);
-  cube(armRight, "right-sleeve", colors.hoodie, [0.035, -0.31, 0], [0.32, 0.72, 0.38]);
-  cube(armRight, "right-cuff", colors.hoodieDark, [0.035, -0.64, 0.015], [0.33, 0.12, 0.39]);
-  cube(armRight, "right-hand", colors.skin, [0.035, -0.79, 0.035], [0.23, 0.20, 0.25]);
+  ellipsoid(armRight, "right-shoulder", colors.body, [0, -0.04, 0], [0.17, 0.17, 0.17]);
+  cube(armRight, "right-upper-arm", colors.body, [0.015, -0.28, 0], [0.23, 0.52, 0.25]);
+  ellipsoid(armRight, "right-elbow", colors.bodyShade, [0.015, -0.53, 0], [0.12, 0.12, 0.13]);
+  cube(armRight, "right-forearm", colors.body, [0.015, -0.72, 0], [0.20, 0.38, 0.22]);
+  ellipsoid(armRight, "right-hand", colors.skin, [0.015, -0.96, 0.02], [0.12, 0.15, 0.12]);
 
-  cube(root, "neck", colors.skin, [0, 1.78, 0.015], [0.25, 0.25, 0.27]);
-
-  // Pivoted cubic head. Facial features face +Z.
+  // Rounded head with visible, independently animated facial features.
   const head = new THREE.Group();
-  head.position.set(0, 2.18, 0.015);
+  head.position.set(0, 2.22, 0.015);
   root.add(head);
-  cube(head, "face", colors.skinLight, [0, 0, 0], [0.84, 0.82, 0.72]);
-
-  // Back hair, top cap, block fringe and long side locks.
-  cube(head, "hair-back", colors.hair, [0, 0.015, -0.385], [0.91, 0.91, 0.20]);
-  cube(head, "hair-top", colors.hair, [0, 0.405, -0.015], [0.92, 0.20, 0.79]);
-  cube(head, "hair-fringe-left", colors.hairLight, [-0.22, 0.255, 0.355], [0.40, 0.35, 0.16], { rotation: [0, 0, -0.12] });
-  cube(head, "hair-fringe-center", colors.hair, [0.055, 0.285, 0.38], [0.33, 0.40, 0.15], { rotation: [0, 0, 0.08] });
-  cube(head, "hair-fringe-right", colors.hairLight, [0.30, 0.19, 0.34], [0.24, 0.31, 0.16], { rotation: [0, 0, 0.18] });
-  cube(head, "hair-side-left", colors.hair, [-0.405, -0.18, 0.015], [0.16, 0.78, 0.68]);
-  cube(head, "hair-side-right", colors.hair, [0.405, -0.18, 0.015], [0.16, 0.78, 0.68]);
-  cube(head, "hair-clip", colors.accent, [-0.34, 0.34, 0.45], [0.16, 0.075, 0.035]);
+  ellipsoid(head, "face", colors.skin, [0, 0, 0], [0.43, 0.49, 0.37]);
+  ellipsoid(head, "hair-cap", colors.hair, [0, 0.31, -0.045], [0.44, 0.25, 0.37]);
+  cube(head, "hair-fringe", colors.hair, [0, 0.225, 0.292], [0.57, 0.12, 0.12]);
+  ellipsoid(head, "left-ear", colors.skinShade, [-0.415, -0.02, 0], [0.085, 0.13, 0.09]);
+  ellipsoid(head, "right-ear", colors.skinShade, [0.415, -0.02, 0], [0.085, 0.13, 0.09]);
 
   const eyes = [];
   const brows = [];
-  for (const x of [-0.205, 0.205]) {
-    cube(head, "eye-white", colors.white, [x, 0.045, 0.374], [0.15, 0.17, 0.045]);
-    const eye = cube(head, "eye", colors.eyes, [x, 0.04, 0.402], [0.085, 0.125, 0.035]);
-    cube(head, "eye-shine", "#ffffff", [x - 0.018, 0.075, 0.425], [0.026, 0.035, 0.015]);
-    const brow = cube(head, "eyebrow", colors.hair, [x, 0.18, 0.39], [0.16, 0.035, 0.035]);
+  for (const x of [-0.165, 0.165]) {
+    ellipsoid(head, "eye-white", colors.white, [x, 0.045, 0.323], [0.082, 0.105, 0.045]);
+    const eye = ellipsoid(head, "eye", colors.eye, [x, 0.035, 0.361], [0.039, 0.069, 0.025]);
+    ellipsoid(head, "eye-shine", "#ffffff", [x - 0.012, 0.063, 0.382], [0.013, 0.018, 0.009]);
+    const brow = cube(
+      head, "eyebrow", colors.hair, [x, 0.185, 0.337], [0.13, 0.026, 0.025]
+    );
     eyes.push(eye);
     brows.push(brow);
   }
-  cube(head, "nose", "#d39a83", [0, -0.075, 0.39], [0.065, 0.075, 0.065]);
-  const mouth = cube(head, "mouth", "#8e4e5c", [0, -0.205, 0.385], [0.12, 0.025, 0.035]);
+  ellipsoid(head, "nose", colors.skinShade, [0, -0.075, 0.36], [0.045, 0.072, 0.045]);
+  const mouth = ellipsoid(
+    head, "mouth", colors.mouth, [0, -0.225, 0.328], [0.105, 0.025, 0.026]
+  );
 
-  parts = { head, eyes, brows, mouth, armLeft, armRight, mouthBase: 0.025 };
+  parts = {
+    head, eyes, brows, mouth, armLeft, armRight,
+    mouthBase: 0.025, mouthRestScale: 1
+  };
   return root;
 }
-
 function applyEmotion(value) {
   if (!parts) return;
   const moods = {
