@@ -1,14 +1,10 @@
 # Histórico de alterações
 
 ## Não lançado
-- Redesenhada a interface desktop com navegação lateral, modos Início/Conversa/Personagem, cartões escuros e acento lavanda inspirados no estilo Material 3 do MetroList.
-- Atualizadas as cores do avatar 3D e das mensagens para combinar com o novo tema.
-
-
-## Não lançado
 - Removido o humanoide geométrico usado como modelo padrão/de demonstração. A Lumi agora inicia sem personagem até que um modelo 3D seja importado.
 - O controle das configurações passou a remover o modelo atual, em vez de restaurar o personagem de demonstração.
-
+- Redesenhada a interface desktop com navegação lateral, modos Início/Conversa/Personagem, cartões escuros e acento lavanda inspirados no estilo Material 3 do MetroList.
+- Atualizadas as cores do avatar 3D e das mensagens para combinar com o novo tema.
 
 ## 1.1.1
 
