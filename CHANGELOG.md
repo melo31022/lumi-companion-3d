@@ -8,7 +8,7 @@
 - Protegidos carregamentos concorrentes: um carregamento antigo não substitui um modelo mais recente e o avatar atual permanece visível até a troca bem-sucedida.
 - Limitado o delta de simulação a 1/30 s para reduzir saltos após quadros lentos ou pausas.
 - Adicionados registros de início, sucesso, falha e descarte de carregamento, além de eventos de perda/restauração do contexto WebGL.
-- Ativado antialiasing e melhorada a filtragem/an isotropia de texturas; ampliados os limites de resolução dos perfis.
+- Ativado antialiasing e melhorada a filtragem e anisotropia de texturas; ampliados os limites de resolução dos perfis.
 - Adicionado painel de diagnóstico em tempo real com estado do modelo, animação, WebGL e FPS.
 
 ## 1.2.0
