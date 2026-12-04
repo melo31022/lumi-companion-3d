@@ -17,6 +17,8 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "tts_provider": "piper",
     "piper_voice_id": "pt_BR-faber-medium",
     "custom_context": "",
+    "display_mode": "windowed",
+    "window_resolution": "1280x820",
     "character_model_path": "",
     "language": "auto",
     "fish_model": "s2.1-pro",
