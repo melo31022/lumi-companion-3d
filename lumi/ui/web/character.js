@@ -22,7 +22,7 @@ camera.lookAt(0, 1.28, 0);
 
 const renderer = new THREE.WebGLRenderer({
   canvas,
-  antialias: false,
+  antialias: true,
   alpha: false,
   powerPreference: "low-power"
 });
@@ -256,6 +256,25 @@ function createAvatar() {
   if (motionLabel) motionLabel.textContent = "IMPORTE UM MODELO PARA COMEÇAR";
 }
 
+function improveMaterialSampling(root) {
+  const maxAnisotropy = renderer.capabilities.getMaxAnisotropy();
+  root.traverse((node) => {
+    const materials = Array.isArray(node.material) ? node.material : [node.material];
+    for (const material of materials) {
+      if (!material) continue;
+      for (const value of Object.values(material)) {
+        if (value && value.isTexture) {
+          value.minFilter = THREE.LinearMipmapLinearFilter;
+          value.magFilter = THREE.LinearFilter;
+          value.anisotropy = Math.min(4, maxAnisotropy);
+          value.needsUpdate = true;
+        }
+      }
+      material.needsUpdate = true;
+    }
+  });
+}
+
 function disposeObject(root) {
   if (!root) return;
   root.traverse((node) => {
@@ -370,6 +389,7 @@ async function loadModel(url, displayName = "Modelo 3D") {
       console.info("[Lumi3D] stale-load-discarded", { generation });
       return false;
     }
+    improveMaterialSampling(root);
     const framed = frameModel(root, Boolean(newVrm));
 
     // Replace the previous character only after the new model loaded successfully.
