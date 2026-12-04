@@ -71,3 +71,16 @@ A resposta normal da IA inclui um objeto behavior com olhar, ação da cabeça, 
 O visualizador Three.js aplica offsets aditivos aos ossos detectados e faz fade-in/fade-out localmente. A camada funciona junto da animação procedural e pode ser sobreposta a clipes incorporados quando o modelo expõe os ossos usados pelo gesto. A detecção é baseada em nomes comuns; modelos com rigs personalizados podem não responder a todos os comandos.
 
 A autonomia ociosa usa um QTimer de baixa frequência e um worker de rede independente. Ela só solicita uma ação quando a opção está ativa, existe um modelo importado e a janela está visível e sem atividade. O intervalo padrão é 45 segundos; desativar a opção elimina essas chamadas adicionais. Nenhuma requisição é feita por quadro de animação.
+
+
+## Arquitetura 2.0.0
+
+O visualizador separa o motor corporal (`character_motion.js`) do motor facial (`facial_engine.js`). Ambos aplicam offsets locais à pose do personagem. Antes de o AnimationMixer avançar, os offsets do quadro anterior são removidos por quaternion inverso; depois da atualização do clipe, os novos offsets são compostos. Isso permite movimento procedural aditivo com clipes incorporados sem acumular rotação continuamente.
+
+O motor corporal obtém ossos VRM por meio do mapeamento humanoide e usa padrões normalizados para rigs GLB/glTF/FBX. O sistema informa capacidades detectadas e simplesmente omite movimentos para ossos ausentes. A busca por nomes não é retargeting universal; rigs proprietários ou com nomenclatura incomum podem exigir uma calibração futura.
+
+O motor facial controla expressões VRM e morph targets conhecidos, piscadas variáveis e direção dos olhos baseada no ponteiro do mouse dentro do canvas. Não há webcam, reconhecimento facial ou rastreamento ocular físico do usuário.
+
+A autonomia local agenda microações discretas durante o repouso, sem chamadas de rede por quadro. As decisões contextuais de maior nível continuam usando o serviço de autonomia ociosa Groq existente. Os minijogos são executados localmente e não usam serviços externos.
+
+A janela de gerenciamento de memórias utiliza as operações SQLite existentes (`forget_many` e `clear_memories`). Histórico de conversa e notas persistentes são armazenados separadamente.
