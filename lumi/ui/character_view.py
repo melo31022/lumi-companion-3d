@@ -57,6 +57,14 @@ class CharacterView(QWebEngineView):
         if self._page_loaded:
             self.controller.set_behavior_state(state)
 
+    def set_lip_sync_text(self, text: str) -> None:
+        if self._page_loaded:
+            self.controller.set_lip_sync_text(text)
+
+    def set_lip_sync_progress(self, progress: float) -> None:
+        if self._page_loaded:
+            self.controller.set_lip_sync_progress(progress)
+
     def load_model(self, path: Path | str) -> None:
         model = Path(path).expanduser()
         if not model.is_file():
