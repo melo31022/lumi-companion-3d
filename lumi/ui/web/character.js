@@ -17,8 +17,9 @@ scene.background = new THREE.Color("#17151d");
 scene.fog = new THREE.Fog("#17151d", 8, 18);
 
 const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 80);
-camera.position.set(0, 1.55, 6.15);
-camera.lookAt(0, 1.28, 0);
+// Portrait-style half-body framing: keep the face, shoulders and upper torso prominent.
+camera.position.set(0, 1.86, 3.75);
+camera.lookAt(0, 1.78, 0);
 
 const renderer = new THREE.WebGLRenderer({
   canvas,
