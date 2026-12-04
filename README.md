@@ -4,12 +4,12 @@
 ![Python](https://img.shields.io/badge/Python-3.11.9%2B-3776AB?logo=python&logoColor=white)
 ![License](https://img.shields.io/badge/licen%C3%A7a-MIT-6F978A)
 
-A **Lumi** é uma companheira virtual para desktop: conversa por texto, responde em voz e aparece como um personagem humanoide 3D. Você pode trocar o personagem por um modelo seu e editar o contexto usado pela IA nas configurações.
+A **Lumi** é uma companheira virtual para desktop: conversa por texto, responde em voz e pode exibir um personagem 3D importado por você. A área 3D começa vazia, sem avatar de demonstração, e o contexto usado pela IA pode ser editado nas configurações.
 
 ## Recursos
 
-- Interface desktop responsiva em Python e PySide6, com paleta grafite e verde-sálvia, transição inicial suave e painéis adaptáveis.
-- Personagem humanoide geométrico minimalista, com feições, membros articulados, movimentos de descanso, piscadas, gestos e expressões.
+- Interface desktop responsiva em Python e PySide6, com navegação lateral e visual escuro Material 3 inspirado no MetroList, usando superfícies grafite e destaque lavanda.
+- Visualizador 3D para modelos importados pelo usuário, sem personagem de demonstração incluído.
 - Perfis de renderização Economia, Equilibrado e Qualidade, ajustando taxa de quadros e resolução interna do avatar.
 - Importação de modelos próprios: **VRM, GLB, glTF, FBX, OBJ e STL**.
 - Enquadramento automático do modelo importado na janela 3D.
@@ -164,6 +164,3 @@ As chaves ficam em um arquivo local .env. Não compartilhe esse arquivo nem capt
 
 O código original da Lumi é MIT. Consulte LICENSE e avisos de terceiros para as dependências distribuídas.
 
-## Interface
-
-A interface desktop usa uma navegação lateral compacta, cartões escuros e destaque lavanda inspirados na linguagem Material 3 do MetroList. Os atalhos Início, Conversa e Personagem alternam entre a visão dividida e os modos focados.
