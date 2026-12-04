@@ -4,6 +4,7 @@ import shutil
 import uuid
 import wave
 from pathlib import Path
+from urllib.parse import urlparse
 from urllib.request import urlopen
 
 import httpx
@@ -118,6 +119,59 @@ class CartesiaProvider(TTSProvider):
     endpoint = "https://api.cartesia.ai/tts/bytes"
     api_version = "2026-08-14"
 
+    @classmethod
+    def list_voices(
+        cls, api_key: str, language: str = "pt-BR", gender: str | None = None
+    ) -> list[dict]:
+        """Return Cartesia voices filtered by locale and optional gender."""
+        if not api_key.strip():
+            raise TTSProviderError("Adicione a CARTESIA_API_KEY nas configurações.")
+        params = {"limit": 100, "language": language, "expand[]": "preview_file_url"}
+        if gender in {"feminine", "masculine"}:
+            params["gender"] = gender
+        headers = {
+            "Authorization": f"Bearer {api_key.strip()}",
+            "Cartesia-Version": cls.api_version,
+        }
+        try:
+            with httpx.Client(timeout=httpx.Timeout(25.0, connect=8.0)) as client:
+                response = client.get("https://api.cartesia.ai/voices", headers=headers, params=params)
+                response.raise_for_status()
+            payload = response.json()
+        except (httpx.HTTPError, ValueError) as exc:
+            raise TTSProviderError(f"Não consegui carregar o catálogo Cartesia: {exc}") from exc
+        voices = payload.get("data", []) if isinstance(payload, dict) else []
+        return [voice for voice in voices if isinstance(voice, dict) and voice.get("id")]
+
+    @classmethod
+    def download_preview(cls, api_key: str, preview_url: str) -> Path:
+        """Download a voice preview supplied by Cartesia's authenticated catalog."""
+        parsed = urlparse(preview_url)
+        if parsed.scheme != "https" or not parsed.netloc:
+            raise TTSProviderError("O endereço de prévia retornado pela Cartesia é inválido.")
+        target = _audio_target(".mp3")
+        headers = {
+            "Authorization": f"Bearer {api_key.strip()}",
+            "Cartesia-Version": cls.api_version,
+        }
+        written = 0
+        try:
+            with httpx.Client(timeout=httpx.Timeout(30.0, connect=8.0)) as client:
+                with client.stream("GET", preview_url, headers=headers) as response:
+                    response.raise_for_status()
+                    with target.open("wb") as output:
+                        for chunk in response.iter_bytes(16 * 1024):
+                            if chunk:
+                                output.write(chunk)
+                                written += len(chunk)
+        except (httpx.HTTPError, OSError) as exc:
+            target.unlink(missing_ok=True)
+            raise TTSProviderError(f"Não consegui baixar a prévia da voz: {exc}") from exc
+        if written <= 128:
+            target.unlink(missing_ok=True)
+            raise TTSProviderError("A Cartesia não retornou uma prévia de áudio válida.")
+        return target
+
     def synthesize(self, text: str, settings: dict, secrets: dict[str, str]) -> Path:
         api_key = secrets.get("CARTESIA_API_KEY", "").strip()
         voice_id = str(settings.get("cartesia_voice_id", "")).strip()
@@ -140,12 +194,11 @@ class CartesiaProvider(TTSProvider):
         payload = {
             "model_id": str(settings.get("cartesia_model", "sonic-3.6")).strip() or "sonic-3.6",
             "transcript": text[:5000],
-            "voice": {"mode": "id", "id": voice_id},
+            "voice": {"id": voice_id},
             "language": language,
             "output_format": {
                 "container": "mp3",
                 "sample_rate": 44100,
-                "bit_rate": 128000,
             },
         }
         headers = {
