@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import shutil
 import re
 import shutil
 import uuid
@@ -22,7 +21,12 @@ class ModelImportError(ValueError):
 def _folder_size(folder: Path) -> int:
     total = 0
     for item in folder.rglob("*"):
-        if item.is_symlink() or not item.is_file():
+        relative_parts = item.relative_to(folder).parts
+        if (
+            item.is_symlink()
+            or any(part in IGNORED_NAMES for part in relative_parts)
+            or not item.is_file()
+        ):
             continue
         try:
             total += item.stat().st_size
