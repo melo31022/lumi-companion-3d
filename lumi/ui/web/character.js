@@ -171,11 +171,15 @@ function captureGenericRig(root) {
     "jawopen", "fclmtha", "vrcvvisemeaa", "moutha"
   ]);
   const mouthMorphs = [];
+  genericVisemes = [];
 
   root.traverse((node) => {
     if (!node.isMesh || !node.morphTargetDictionary || !node.morphTargetInfluences) return;
     for (const [name, index] of Object.entries(node.morphTargetDictionary)) {
-      if (!mouthNames.has(normalizedBoneName(name))) continue;
+      const normalized = normalizedBoneName(name);
+      const viseme = Object.entries(VISEME_ALIASES).find(([, aliases]) => aliases.includes(normalized))?.[0];
+      if (viseme) genericVisemes.push({ mesh: node, index, viseme });
+      if (!mouthNames.has(normalized) && !viseme) continue;
       mouthMorphs.push({
         mesh: node,
         index,
@@ -494,6 +498,104 @@ function setBehaviorState(value) {
   }
 }
 
+const VISEME_ALIASES = {
+  aa: ["aa", "visemeaa", "mouthopen", "moutha", "fclmtha", "vrcvvisemeaa"],
+  ee: ["ee", "visimee", "visemee", "mouthee", "fclmthe", "vrcvvisimee", "vrcvvisemee"],
+  ih: ["ih", "visime", "visimei", "mouthi", "fclmthi", "vrcvviseme"],
+  oh: ["oh", "visimo", "visemoo", "moutho", "fclmtho", "vrcvvisemoo"],
+  ou: ["ou", "visimu", "visemuu", "mouthu", "fclmthu", "vrcvvisemuu"]
+};
+const VISEME_ORDER = ["aa", "ee", "ih", "oh", "ou"];
+let lipSyncText = "";
+let lipSyncTimeline = [];
+let lipSyncProgress = 0;
+let lipSyncActive = false;
+let genericVisemes = [];
+
+function phonemeForChar(char) {
+  const c = char.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  if ("aáãâ".includes(c)) return "aa";
+  if ("eéiê".includes(c)) return "ee";
+  if ("ií".includes(c)) return "ih";
+  if ("oóõô".includes(c)) return "oh";
+  if ("uú".includes(c)) return "ou";
+  return null;
+}
+
+function buildLipSyncTimeline(text) {
+  const chars = Array.from(String(text || "").toLowerCase());
+  const events = [];
+  let cursor = 0;
+  for (let i = 0; i < chars.length; i += 1) {
+    const char = chars[i];
+    const viseme = phonemeForChar(char);
+    const isSpace = /\s/.test(char);
+    const weight = isSpace ? 1.8 : /[.,!?;:]/.test(char) ? 2.8 : /[bcdfghjklmnpqrstvwxyz]/i.test(char) ? 0.48 : 1;
+    if (viseme) events.push({ start: cursor, end: cursor + weight, viseme, strength: 0.72 });
+    cursor += weight;
+  }
+  if (!events.length) return [];
+  const total = Math.max(cursor, 1);
+  return events.map((event) => ({
+    start: event.start / total,
+    end: event.end / total,
+    viseme: event.viseme,
+    strength: event.strength
+  }));
+}
+
+function setLipSyncText(text) {
+  lipSyncText = String(text || "");
+  lipSyncTimeline = buildLipSyncTimeline(lipSyncText);
+  lipSyncProgress = 0;
+  lipSyncActive = Boolean(lipSyncTimeline.length);
+}
+
+function setLipSyncProgress(progress) {
+  lipSyncProgress = Math.max(0, Math.min(1, Number(progress) || 0));
+  if (lipSyncProgress >= 1) lipSyncActive = false;
+}
+
+function currentVisemeWeights() {
+  const weights = { aa: 0, ee: 0, ih: 0, oh: 0, ou: 0 };
+  if (!lipSyncActive || !lipSyncTimeline.length) return weights;
+  const p = lipSyncProgress;
+  let active = null;
+  for (const event of lipSyncTimeline) {
+    if (p >= event.start && p <= event.end) { active = event; break; }
+  }
+  if (!active) return weights;
+  const center = (active.start + active.end) / 2;
+  const half = Math.max((active.end - active.start) / 2, 0.0001);
+  const envelope = Math.max(0, 1 - Math.abs(p - center) / half);
+  weights[active.viseme] = active.strength * (0.35 + envelope * 0.65);
+  return weights;
+}
+
+function applyLipSync() {
+  const weights = currentVisemeWeights();
+  const anyViseme = Object.values(weights).some((value) => value > 0.02);
+  if (vrm?.expressionManager) {
+    for (const name of VISEME_ORDER) {
+      try {
+        if (vrm.expressionManager.getExpression?.(name)) {
+          vrm.expressionManager.setValue(name, weights[name]);
+        }
+      } catch (_) {}
+    }
+  }
+  for (const item of genericVisemes) {
+    const value = weights[item.viseme] || 0;
+    item.mesh.morphTargetInfluences[item.index] = value;
+  }
+  if (!anyViseme && talking) {
+    const fallback = 0.12 + Math.abs(Math.sin(performance.now() * 0.014)) * 0.12;
+    if (vrm?.expressionManager && vrm.expressionManager.getExpression?.("aa")) {
+      try { vrm.expressionManager.setValue("aa", fallback); } catch (_) {}
+    }
+  }
+}
+
 function resize() {
   const width = Math.max(1, canvas.clientWidth);
   const height = Math.max(1, canvas.clientHeight);
@@ -565,6 +667,7 @@ function animate(time) {
       jaw.node.rotation.x = jaw.x + (talking ? 0.12 + Math.abs(Math.sin(time * 0.014)) * 0.08 : 0);
     }
   }
+  applyLipSync();
   halo.rotation.z += 0.0008;
   renderer.render(scene, camera);
 }
@@ -595,7 +698,7 @@ window.addEventListener("pagehide", () => {
   console.warn("[Lumi3D] pagehide", { at: performance.now(), modelLoadCount });
 });
 
-window.Lumi3D = { setEmotion, setTalking, setBehaviorState, setPerformanceProfile, loadVRM, loadModel, resetAvatar };
+window.Lumi3D = { setEmotion, setTalking, setBehaviorState, setLipSyncText, setLipSyncProgress, setPerformanceProfile, loadVRM, loadModel, resetAvatar };
 createAvatar();
 resize();
 window.addEventListener("resize", resize);
