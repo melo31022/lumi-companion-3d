@@ -53,6 +53,10 @@ class CharacterView(QWebEngineView):
         if self._page_loaded:
             self.controller.set_talking(talking)
 
+    def set_behavior_state(self, state: str) -> None:
+        if self._page_loaded:
+            self.controller.set_behavior_state(state)
+
     def load_model(self, path: Path | str) -> None:
         model = Path(path).expanduser()
         if not model.is_file():
