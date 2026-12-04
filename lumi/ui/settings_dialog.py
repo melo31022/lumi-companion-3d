@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from PySide6.QtCore import QUrl
-from PySide6.QtMultimedia import QAudioOutput, QMediaPlayer
+from PySide6.QtMultimedia import QAudioOutput, QMediaDevices, QMediaPlayer
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -125,6 +125,30 @@ class SettingsDialog(QDialog):
         performance_help.setObjectName("Subtitle")
         performance_form.addRow(performance_help)
         layout.addWidget(performance_group)
+
+        audio_group = QGroupBox("Saída de áudio")
+        audio_form = QFormLayout(audio_group)
+        self.audio_output_device = QComboBox()
+        self._populate_audio_outputs(str(settings.get("audio_output_device", "")))
+        refresh_audio_button = QPushButton("Atualizar dispositivos")
+        refresh_audio_button.setObjectName("GhostButton")
+        refresh_audio_button.clicked.connect(
+            lambda: self._populate_audio_outputs(
+                str(self.audio_output_device.currentData() or "")
+            )
+        )
+        audio_actions = QHBoxLayout()
+        audio_actions.addWidget(self.audio_output_device, 1)
+        audio_actions.addWidget(refresh_audio_button)
+        audio_form.addRow("Reproduzir em", audio_actions)
+        audio_help = QLabel(
+            "Escolha os alto-falantes, fones ou outro dispositivo de saída. "
+            "A opção padrão acompanha o dispositivo selecionado no Windows."
+        )
+        audio_help.setWordWrap(True)
+        audio_help.setObjectName("Subtitle")
+        audio_form.addRow(audio_help)
+        layout.addWidget(audio_group)
 
         ai_group = QGroupBox("Inteligência")
         ai_form = QFormLayout(ai_group)
@@ -276,6 +300,10 @@ class SettingsDialog(QDialog):
         self.cartesia_preview_button.setObjectName("GhostButton")
         self.cartesia_preview_button.clicked.connect(self._preview_cartesia_voice)
         self.cartesia_audio_output = QAudioOutput(self)
+        self._apply_preview_audio_device()
+        self.audio_output_device.currentIndexChanged.connect(
+            self._apply_preview_audio_device
+        )
         self.cartesia_preview_player = QMediaPlayer(self)
         self.cartesia_preview_player.setAudioOutput(self.cartesia_audio_output)
         self.cartesia_preview_path: Path | None = None
@@ -323,6 +351,37 @@ class SettingsDialog(QDialog):
         buttons.accepted.connect(self._save)
         buttons.rejected.connect(self.reject)
         root_layout.addWidget(buttons)
+
+    def _populate_audio_outputs(self, selected_id: str = "") -> None:
+        self.audio_output_device.clear()
+        self.audio_output_device.addItem("Padrão do sistema", "")
+        devices = QMediaDevices.audioOutputs()
+        for device in devices:
+            device_id = bytes(device.id()).hex()
+            label = device.description()
+            if device.isDefault():
+                label += " · padrão atual"
+            self.audio_output_device.addItem(label, device_id)
+
+        index = self.audio_output_device.findData(selected_id)
+        if selected_id and index < 0:
+            self.audio_output_device.addItem(
+                "Dispositivo salvo (não conectado)", selected_id
+            )
+            index = self.audio_output_device.count() - 1
+        self.audio_output_device.setCurrentIndex(max(0, index))
+
+    def _selected_audio_device(self):
+        selected_id = str(self.audio_output_device.currentData() or "")
+        devices = QMediaDevices.audioOutputs()
+        if selected_id:
+            for device in devices:
+                if bytes(device.id()).hex() == selected_id:
+                    return device
+        return QMediaDevices.defaultAudioOutput()
+
+    def _apply_preview_audio_device(self, *_args) -> None:
+        self.cartesia_audio_output.setDevice(self._selected_audio_device())
 
     def _load_cartesia_voices(self) -> None:
         api_key = self.cartesia_key.text().strip()
@@ -490,6 +549,7 @@ class SettingsDialog(QDialog):
         settings.update({
             "display_mode": self.display_mode.currentData(),
             "window_resolution": self.window_resolution.currentData(),
+            "audio_output_device": str(self.audio_output_device.currentData() or ""),
             "performance_profile": self.performance_profile.currentData(),
             "ui_animations": self.ui_animations.isChecked(),
             "model": self.model.text().strip() or "openai/gpt-oss-120b",
