@@ -29,7 +29,7 @@ A **Lumi** é uma companheira virtual para desktop: conversa por texto, responde
 - Antialiasing e filtragem de texturas aprimorados, com perfis de renderização e resolução ajustável.
 - Diagnóstico ao vivo de modelo, estado da animação, WebGL e FPS.
 - Registros técnicos de carregamento e perda/restauração do contexto WebGL para investigar travamentos ou saltos do avatar.
-- Boca animada por morph targets ou osso de mandíbula quando disponíveis.
+- Sincronização labial guiada pelo texto e pela posição real do áudio, com visemas de vogais (A/E/I/O/U) para expressões VRM padrão e morph targets compatíveis; fallback de boca simples para modelos sem visemas.
 - Português brasileiro, inglês, espanhol e seleção automática de idioma.
 
 ## Baixar
