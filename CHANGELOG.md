@@ -1,6 +1,10 @@
 # Histórico de alterações
 
 ## 1.3.0
+- Adicionada sincronização labial orientada pelo texto: vogais são convertidas em visemas (A, E, I, O, U) e acompanhadas pela posição real do áudio reproduzido.
+- Suporte a expressões VRM padrão (aa, ee, ih, oh, ou) e morph targets equivalentes em modelos GLB/FBX com rosto articulado.
+- A sincronização labial é encerrada ao terminar ou interromper o áudio; modelos sem expressões/morph targets compatíveis continuam usando a animação de boca básica.
+
 - Reestruturado o movimento procedural de VRM com respiração, oscilação de postura, cabeça, braços, ombros e pernas quando o modelo oferece esses ossos.
 - Adicionadas transições comportamentais básicas para repouso, pensamento e fala, conectadas ao estado da conversa.
 - Corrigida a ordem da atualização VRM: pose procedural aplicada antes da simulação de Spring Bones.
