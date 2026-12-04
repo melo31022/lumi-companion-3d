@@ -127,21 +127,38 @@ class CartesiaProvider(TTSProvider):
         if not api_key.strip():
             raise TTSProviderError("Adicione a CARTESIA_API_KEY nas configurações.")
         params = {"limit": 100, "language": language, "expand[]": "preview_file_url"}
-        if gender in {"feminine", "masculine"}:
+        if gender in {"feminine", "masculine", "gender_neutral"}:
             params["gender"] = gender
         headers = {
             "Authorization": f"Bearer {api_key.strip()}",
             "Cartesia-Version": cls.api_version,
         }
         try:
+            voices: list[dict] = []
+            page_count = 0
             with httpx.Client(timeout=httpx.Timeout(25.0, connect=8.0)) as client:
-                response = client.get("https://api.cartesia.ai/voices", headers=headers, params=params)
-                response.raise_for_status()
-            payload = response.json()
+                while True:
+                    response = client.get(
+                        "https://api.cartesia.ai/voices", headers=headers, params=params
+                    )
+                    response.raise_for_status()
+                    payload = response.json()
+                    if not isinstance(payload, dict):
+                        break
+                    page = payload.get("data", [])
+                    if isinstance(page, list):
+                        voices.extend(
+                            voice for voice in page
+                            if isinstance(voice, dict) and voice.get("id")
+                        )
+                    page_count += 1
+                    next_page = payload.get("next_page")
+                    if not payload.get("has_more") or not next_page or page_count >= 10:
+                        break
+                    params["starting_after"] = next_page
         except (httpx.HTTPError, ValueError) as exc:
             raise TTSProviderError(f"Não consegui carregar o catálogo Cartesia: {exc}") from exc
-        voices = payload.get("data", []) if isinstance(payload, dict) else []
-        return [voice for voice in voices if isinstance(voice, dict) and voice.get("id")]
+        return voices
 
     @classmethod
     def download_preview(cls, api_key: str, preview_url: str) -> Path:
@@ -194,7 +211,7 @@ class CartesiaProvider(TTSProvider):
         payload = {
             "model_id": str(settings.get("cartesia_model", "sonic-3.6")).strip() or "sonic-3.6",
             "transcript": text[:5000],
-            "voice": {"id": voice_id},
+            "voice": voice_id,
             "language": language,
             "output_format": {
                 "container": "mp3",
