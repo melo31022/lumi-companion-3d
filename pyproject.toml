@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "lumi-companion-3d"
-version = "1.1.0"
+version = "1.1.1"
 description = "Companheira virtual 3D com importação de modelos e contexto de IA configurável."
 readme = "README.md"
 requires-python = ">=3.11.9"
