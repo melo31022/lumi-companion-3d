@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from PySide6.QtCore import QUrl
+from PySide6.QtMultimedia import QAudioOutput, QMediaPlayer
 from PySide6.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -23,6 +25,8 @@ from PySide6.QtWidgets import (
 
 from lumi.character.model_manager import ModelImportError, import_model
 from lumi.config import SettingsStore
+from lumi.voice.providers import CartesiaProvider
+from lumi.workers import FunctionWorker
 
 
 class SettingsDialog(QDialog):
@@ -251,7 +255,30 @@ class SettingsDialog(QDialog):
 
         self.cartesia_key = QLineEdit(secrets.get("CARTESIA_API_KEY", ""))
         self.cartesia_key.setEchoMode(QLineEdit.EchoMode.Password)
-        self.cartesia_voice = QLineEdit(settings.get("cartesia_voice_id", ""))
+        self.cartesia_voice = QComboBox()
+        self.cartesia_voice.setEditable(True)
+        self.cartesia_voice.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
+        saved_cartesia_voice = str(settings.get("cartesia_voice_id", "")).strip()
+        if saved_cartesia_voice:
+            self.cartesia_voice.addItem(saved_cartesia_voice, saved_cartesia_voice)
+            self.cartesia_voice.setCurrentText(saved_cartesia_voice)
+        self.cartesia_gender = QComboBox()
+        self.cartesia_gender.addItem("Todas as vozes", "")
+        self.cartesia_gender.addItem("Vozes femininas", "feminine")
+        self.cartesia_gender.addItem("Vozes masculinas", "masculine")
+        self.cartesia_voice_status = QLabel("Catálogo pt-BR carregado sob demanda.")
+        self.cartesia_voice_status.setObjectName("Subtitle")
+        self.cartesia_load_button = QPushButton("Buscar vozes")
+        self.cartesia_load_button.setObjectName("GhostButton")
+        self.cartesia_load_button.clicked.connect(self._load_cartesia_voices)
+        self.cartesia_preview_button = QPushButton("Ouvir prévia")
+        self.cartesia_preview_button.setObjectName("GhostButton")
+        self.cartesia_preview_button.clicked.connect(self._preview_cartesia_voice)
+        self.cartesia_audio_output = QAudioOutput(self)
+        self.cartesia_preview_player = QMediaPlayer(self)
+        self.cartesia_preview_player.setAudioOutput(self.cartesia_audio_output)
+        self.cartesia_preview_path: Path | None = None
+        self.cartesia_worker: FunctionWorker | None = None
         self.cartesia_model = QLineEdit(settings.get("cartesia_model", "sonic-3.6"))
 
         voice_form.addRow("Provedor", self.provider)
@@ -264,7 +291,14 @@ class SettingsDialog(QDialog):
         voice_form.addRow("ElevenLabs Voice ID", self.eleven_voice)
         voice_form.addRow("ElevenLabs model", self.eleven_model)
         voice_form.addRow("Cartesia API Key", self.cartesia_key)
-        voice_form.addRow("Cartesia Voice ID", self.cartesia_voice)
+        voice_form.addRow("Filtro de gênero", self.cartesia_gender)
+        voice_form.addRow("Voz Cartesia pt-BR", self.cartesia_voice)
+        cartesia_voice_actions = QHBoxLayout()
+        cartesia_voice_actions.addWidget(self.cartesia_load_button)
+        cartesia_voice_actions.addWidget(self.cartesia_preview_button)
+        cartesia_voice_actions.addStretch(1)
+        voice_form.addRow(cartesia_voice_actions)
+        voice_form.addRow(self.cartesia_voice_status)
         voice_form.addRow("Cartesia model", self.cartesia_model)
         layout.addWidget(voice_group)
 
@@ -287,6 +321,129 @@ class SettingsDialog(QDialog):
         buttons.accepted.connect(self._save)
         buttons.rejected.connect(self.reject)
         root_layout.addWidget(buttons)
+
+    def _load_cartesia_voices(self) -> None:
+        api_key = self.cartesia_key.text().strip()
+        if not api_key:
+            QMessageBox.warning(
+                self, "Cartesia", "Informe a Cartesia API Key antes de buscar as vozes."
+            )
+            return
+        if self.cartesia_worker and self.cartesia_worker.isRunning():
+            return
+
+        gender = self.cartesia_gender.currentData() or None
+        self.cartesia_load_button.setEnabled(False)
+        self.cartesia_preview_button.setEnabled(False)
+        self.cartesia_voice_status.setText("Buscando vozes pt-BR...")
+        worker = FunctionWorker(
+            lambda: CartesiaProvider.list_voices(api_key, "pt-BR", gender), self
+        )
+        self.cartesia_worker = worker
+        worker.succeeded.connect(self._populate_cartesia_voices)
+        worker.failed.connect(self._cartesia_request_failed)
+        worker.finished.connect(
+            lambda current=worker: self._cartesia_worker_finished(current)
+        )
+        worker.start()
+
+    def _populate_cartesia_voices(self, voices: list[dict]) -> None:
+        saved_voice_id = str(self.store.load().get("cartesia_voice_id", "")).strip()
+        typed_voice_id = self.cartesia_voice.currentText().strip()
+        self.cartesia_voice.clear()
+        selected_index = -1
+
+        for voice in voices:
+            voice_id = str(voice.get("id", "")).strip()
+            if not voice_id:
+                continue
+            name = str(voice.get("name") or voice_id)
+            gender = str(voice.get("gender") or "").lower()
+            gender_label = (
+                "Feminina" if gender in {"feminine", "female"}
+                else "Masculina" if gender in {"masculine", "male"}
+                else "Neutra"
+            )
+            accents = voice.get("accents") or []
+            locale = next(
+                (str(item.get("locale")) for item in accents
+                 if isinstance(item, dict) and item.get("locale") == "pt-BR"),
+                "pt-BR",
+            )
+            label = f"{name} · {gender_label} · {locale}"
+            self.cartesia_voice.addItem(label, voice)
+            if voice_id in {saved_voice_id, typed_voice_id}:
+                selected_index = self.cartesia_voice.count() - 1
+
+        if selected_index >= 0:
+            self.cartesia_voice.setCurrentIndex(selected_index)
+        elif typed_voice_id:
+            self.cartesia_voice.addItem(typed_voice_id, typed_voice_id)
+            self.cartesia_voice.setCurrentIndex(self.cartesia_voice.count() - 1)
+
+        self.cartesia_voice_status.setText(
+            f"{self.cartesia_voice.count()} voz(es) encontrada(s). "
+            "Selecione uma e use Ouvir prévia."
+        )
+
+    def _preview_cartesia_voice(self) -> None:
+        if self.cartesia_worker and self.cartesia_worker.isRunning():
+            return
+        voice = self.cartesia_voice.currentData()
+        preview_url = voice.get("preview_file_url") if isinstance(voice, dict) else None
+        if not preview_url:
+            QMessageBox.information(
+                self, "Prévia de voz",
+                "Essa voz não tem uma prévia disponível. Busque novamente o catálogo ou escolha outra voz."
+            )
+            return
+        api_key = self.cartesia_key.text().strip()
+        if not api_key:
+            QMessageBox.warning(self, "Cartesia", "Informe a Cartesia API Key.")
+            return
+
+        self.cartesia_preview_button.setEnabled(False)
+        self.cartesia_voice_status.setText("Baixando prévia...")
+        worker = FunctionWorker(
+            lambda: CartesiaProvider.download_preview(api_key, str(preview_url)), self
+        )
+        self.cartesia_worker = worker
+        worker.succeeded.connect(self._play_cartesia_preview)
+        worker.failed.connect(self._cartesia_request_failed)
+        worker.finished.connect(
+            lambda current=worker: self._cartesia_worker_finished(current)
+        )
+        worker.start()
+
+    def _play_cartesia_preview(self, path: Path) -> None:
+        self.cartesia_preview_path = Path(path)
+        self.cartesia_preview_player.setSource(
+            QUrl.fromLocalFile(str(self.cartesia_preview_path))
+        )
+        self.cartesia_preview_player.play()
+        self.cartesia_voice_status.setText("Reproduzindo prévia da voz selecionada.")
+
+    def _cartesia_request_failed(self, error: str) -> None:
+        self.cartesia_voice_status.setText(f"Não foi possível concluir: {error}")
+        QMessageBox.warning(self, "Cartesia", error)
+
+    def _cartesia_worker_finished(self, worker: FunctionWorker) -> None:
+        if self.cartesia_worker is worker:
+            self.cartesia_worker = None
+        self.cartesia_load_button.setEnabled(True)
+        self.cartesia_preview_button.setEnabled(True)
+
+    def _current_cartesia_voice_id(self) -> str:
+        value = self.cartesia_voice.currentData()
+        if isinstance(value, dict):
+            return str(value.get("id") or "").strip()
+        return self.cartesia_voice.currentText().strip()
+
+    def closeEvent(self, event) -> None:
+        worker = self.cartesia_worker
+        if worker and worker.isRunning():
+            worker.wait()
+        super().closeEvent(event)
 
     def _update_context_count(self) -> None:
         if hasattr(self, "context_count"):
@@ -331,7 +488,7 @@ class SettingsDialog(QDialog):
             "fish_model": self.fish_model.text().strip() or "s2.1-pro",
             "elevenlabs_voice_id": self.eleven_voice.text().strip(),
             "elevenlabs_model": self.eleven_model.text().strip() or "eleven_multilingual_v2",
-            "cartesia_voice_id": self.cartesia_voice.text().strip(),
+            "cartesia_voice_id": self._current_cartesia_voice_id(),
             "cartesia_model": self.cartesia_model.text().strip() or "sonic-3.6",
         })
         self.store.save(settings)
