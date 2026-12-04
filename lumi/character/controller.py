@@ -4,6 +4,8 @@ import json
 from pathlib import Path
 from typing import Any
 
+from lumi.character.behavior import normalize_behavior
+
 
 class CharacterController:
     """Python bridge shared by the built-in avatar and imported 3D models."""
@@ -29,6 +31,16 @@ class CharacterController:
         self.web_view.page().runJavaScript(
             f"window.Lumi3D && window.Lumi3D.setBehaviorState({json.dumps(value)});"
         )
+
+    def apply_behavior(self, behavior: Any) -> None:
+        command = normalize_behavior(behavior)
+        payload = json.dumps(command, ensure_ascii=False, separators=(",", ":"))
+        self.web_view.page().runJavaScript(
+            f"window.Lumi3D && window.Lumi3D.applyBehaviorCommand({payload});"
+        )
+
+    def clear_behavior(self) -> None:
+        self.apply_behavior({})
 
     def set_lip_sync_text(self, text: str) -> None:
         self.web_view.page().runJavaScript(

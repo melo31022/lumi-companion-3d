@@ -57,6 +57,14 @@ class CharacterView(QWebEngineView):
         if self._page_loaded:
             self.controller.set_behavior_state(state)
 
+    def apply_behavior(self, behavior) -> None:
+        if self._page_loaded:
+            self.controller.apply_behavior(behavior)
+
+    def clear_behavior(self) -> None:
+        if self._page_loaded:
+            self.controller.clear_behavior()
+
     def set_lip_sync_text(self, text: str) -> None:
         if self._page_loaded:
             self.controller.set_lip_sync_text(text)

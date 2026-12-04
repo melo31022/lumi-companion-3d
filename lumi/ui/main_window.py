@@ -2,8 +2,9 @@ from __future__ import annotations
 
 from html import escape
 from pathlib import Path
+from time import monotonic
 
-from PySide6.QtCore import QEasingCurve, QPropertyAnimation, QUrl, Qt
+from PySide6.QtCore import QEasingCurve, QPropertyAnimation, QTimer, QUrl, Qt
 from PySide6.QtMultimedia import QAudioOutput, QMediaDevices, QMediaPlayer
 from PySide6.QtWidgets import (
     QFrame,
@@ -42,6 +43,10 @@ class MainWindow(QMainWindow):
         self.memory = MemoryStore()
         self.worker: FunctionWorker | None = None
         self.voice_worker: FunctionWorker | None = None
+        self.autonomy_worker: FunctionWorker | None = None
+        self._last_user_activity = monotonic()
+        self._last_autonomy_decision = monotonic()
+        self._last_autonomous_behavior = None
         self.voice_enabled = bool(self.settings_store.load().get("voice_enabled", True))
         self.audio_output = QAudioOutput(self)
         self.media_devices = QMediaDevices(self)
@@ -235,9 +240,7 @@ class MainWindow(QMainWindow):
         self.message_input.setMinimumHeight(48)
         self.message_input.setPlaceholderText("Escreva uma mensagem para a Lumi...")
         self.message_input.returnPressed.connect(self._send_message)
-        self.message_input.textEdited.connect(
-            lambda value: self.character_view.set_behavior_state("listening" if value.strip() else "idle")
-        )
+        self.message_input.textEdited.connect(self._on_message_edited)
         self.send_button = QPushButton("Enviar  ➤")
         self.send_button.setObjectName("SendButton")
         self.send_button.clicked.connect(self._send_message)
@@ -269,6 +272,11 @@ class MainWindow(QMainWindow):
                 "assistant",
                 "Oi! Eu sou a Lumi. Pode puxar assunto, contar como foi seu dia ou pedir ajuda com alguma coisa."
             )
+
+        self.autonomy_timer = QTimer(self)
+        self.autonomy_timer.setInterval(5000)
+        self.autonomy_timer.timeout.connect(self._maybe_request_autonomous_behavior)
+        self.autonomy_timer.start()
 
     def showEvent(self, event) -> None:
         super().showEvent(event)
@@ -396,6 +404,10 @@ class MainWindow(QMainWindow):
         for item in self.memory.recent_transcript(limit=40):
             self._append_message(item["role"], item["content"])
 
+    def _on_message_edited(self, value: str) -> None:
+        self._last_user_activity = monotonic()
+        self.character_view.set_behavior_state("listening" if value.strip() else "idle")
+
     def _send_message(self) -> None:
         text = self.message_input.text().strip()
         if (
@@ -404,6 +416,8 @@ class MainWindow(QMainWindow):
             or (self.voice_worker and self.voice_worker.isRunning())
         ):
             return
+        self._last_user_activity = monotonic()
+        self.character_view.clear_behavior()
         self._speech_generation += 1
         self._pending_spoken_result = None
         self.media_player.stop()
@@ -454,6 +468,7 @@ class MainWindow(QMainWindow):
         self._append_message("assistant", result["message"])
         self.character_view.set_emotion(result.get("emotion", "neutral"))
         self.character_view.set_behavior_state("idle")
+        self.character_view.apply_behavior(result.get("behavior", {}))
         self.status_label.setText("Pronta para conversar")
         self.avatar_state.setText("●  ONLINE")
 
@@ -626,6 +641,69 @@ class MainWindow(QMainWindow):
                 self.character_view.reset_model()
                 self.status_label.setText("Nenhum modelo 3D carregado")
                 self.avatar_state.setText("●  ONLINE")
+
+    def _maybe_request_autonomous_behavior(self) -> None:
+        settings = self.settings_store.load()
+        if not bool(settings.get("autonomy_enabled", True)):
+            return
+        if not self.character_panel.isVisible() or self.isMinimized():
+            return
+        model_path = Path(str(settings.get("character_model_path") or "")).expanduser()
+        if not model_path.is_file():
+            return
+
+        try:
+            interval = max(30, min(180, int(settings.get("autonomy_interval_seconds", 45))))
+        except (TypeError, ValueError):
+            interval = 45
+        now = monotonic()
+        if now - self._last_user_activity < interval:
+            return
+        if now - self._last_autonomy_decision < interval:
+            return
+        if (
+            (self.worker and self.worker.isRunning())
+            or (self.voice_worker and self.voice_worker.isRunning())
+            or (self.autonomy_worker and self.autonomy_worker.isRunning())
+            or self.media_player.playbackState() == QMediaPlayer.PlaybackState.PlayingState
+        ):
+            return
+
+        self._last_autonomy_decision = now
+        service = ChatService(self.settings_store, self.memory)
+        worker = FunctionWorker(
+            lambda: service.decide_idle_behavior(self._last_autonomous_behavior), self
+        )
+        self.autonomy_worker = worker
+        worker.succeeded.connect(self._on_autonomous_behavior)
+        worker.failed.connect(lambda _error: None)
+        worker.finished.connect(
+            lambda finished_worker=worker: self._autonomy_worker_finished(finished_worker)
+        )
+        worker.start()
+
+    def _on_autonomous_behavior(self, result) -> None:
+        if not isinstance(result, dict):
+            return
+        if (
+            (self.worker and self.worker.isRunning())
+            or (self.voice_worker and self.voice_worker.isRunning())
+            or monotonic() - self._last_user_activity < 3
+        ):
+            return
+        behavior = result.get("behavior", {})
+        if not isinstance(behavior, dict) or float(behavior.get("intensity", 0) or 0) <= 0:
+            return
+        emotion = result.get("emotion", "neutral")
+        if emotion != "neutral":
+            self.character_view.set_emotion(emotion)
+        self.character_view.apply_behavior(behavior)
+        self._last_autonomous_behavior = behavior
+
+    def _autonomy_worker_finished(self, worker: FunctionWorker) -> None:
+        if self.autonomy_worker is worker:
+            self.autonomy_worker = None
+        worker.deleteLater()
 
     def _clear_history(self) -> None:
         answer = QMessageBox.question(

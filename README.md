@@ -28,6 +28,9 @@ A **Lumi** é uma companheira virtual para desktop: conversa por texto, responde
 - Reprodução do primeiro clipe de animação incorporado em GLB/glTF/FBX e clipes compatíveis presentes em arquivos VRM.
 - Antialiasing e filtragem de texturas aprimorados, com perfis de renderização e resolução ajustável.
 - Diagnóstico ao vivo de modelo, estado da animação, WebGL e FPS.
+- Comportamento corporal escolhido pela IA: olhar, cabeça, postura e gestos breves.
+- Gestos aplicados localmente aos ossos reconhecidos, inclusive sobre clipes de animação compatíveis.
+- Autonomia ociosa configurável, com decisões ocasionais da Groq após períodos sem atividade.
 - Registros técnicos de carregamento e perda/restauração do contexto WebGL para investigar travamentos ou saltos do avatar.
 - Sincronização labial guiada pelo texto e pela posição real do áudio, com visemas de vogais (A/E/I/O/U) para expressões VRM padrão e morph targets compatíveis; fallback de boca simples para modelos sem visemas.
 - Português brasileiro, inglês, espanhol e seleção automática de idioma.
@@ -125,6 +128,14 @@ Em **Configurações → Saída de áudio**, selecione **Padrão do sistema**, o
 
 A Lumi gera voz de saída. Ela não recebe áudio pelo microfone nesta versão.
 
+## Autonomia corporal
+
+A Lumi 1.4.0 recebe um comando corporal estruturado junto com cada resposta da IA. A personagem pode direcionar o olhar, inclinar ou mover a cabeça, ajustar a postura e executar gestos breves como explicar, acenar, concordar, pensar ou abrir as mãos.
+
+Em **Configurações → Autonomia corporal**, ajuste a intensidade e ative ou desative as decisões espontâneas durante períodos ociosos. Quando ativada, a Lumi faz uma chamada adicional à Groq no intervalo escolhido (45 segundos por padrão), somente com um modelo 3D carregado e sem atividade na janela. Desative esta opção para impedir chamadas adicionais em segundo plano.
+
+Os movimentos são interpolados localmente e não exigem uma chamada à IA por quadro. O suporte depende do esqueleto do modelo: VRM e rigs comuns em GLB/FBX podem responder aos gestos quando os ossos correspondentes são reconhecidos; modelos OBJ/STL ou modelos sem rig não conseguem executar gestos corporais articulados. Clipes incorporados continuam sendo reproduzidos e recebem a camada de movimento quando há ossos compatíveis.
+
 ## Memória
 
 | Comando | Função |
@@ -161,7 +172,7 @@ As chaves ficam em um arquivo local .env. Não compartilhe esse arquivo nem capt
 - O enquadramento automático ajusta escala e posição, mas a orientação frontal pode variar entre modelos.
 - A sincronização labial é aproximada, não fonema por fonema.
 - Modelos muito pesados podem consumir bastante RAM e GPU. Em computadores de entrada, prefira arquivos leves.
-- Não há entrada de voz pelo microfone, mundo 3D explorável ou autonomia de NPC.
+- Não há entrada de voz pelo microfone nem mundo 3D explorável. A autonomia desta versão controla apenas a personagem 3D local; ela não é um NPC que navega em um mundo.
 - O visualizador usa Three.js e three-vrm de um CDN; precisa de internet para inicializar o avatar.
 - A sincronização texto/voz aguarda a síntese do arquivo de áudio completo antes de exibir a resposta falada.
 - O pacote Windows x64 pode ser emulado no Windows 11 ARM64, com possível perda de desempenho.

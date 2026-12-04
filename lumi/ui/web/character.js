@@ -74,6 +74,12 @@ let lastFpsSample = 0;
 let fpsFrames = 0;
 let currentFps = 0;
 let webglAvailable = true;
+let activeBehavior = {
+  gaze: "user", head: "neutral", gesture: "none",
+  posture: "relaxed", intensity: 0, duration: 0
+};
+let behaviorStartedAt = 0;
+let behaviorExpiresAt = 0;
 
 function setPerformanceProfile(value) {
   const profiles = {
@@ -107,6 +113,12 @@ function captureVrmIdleBones(instance) {
     chest: capture("upperChest") || capture("chest"),
     leftArm: capture("leftUpperArm"),
     rightArm: capture("rightUpperArm"),
+    leftLowerArm: capture("leftLowerArm"),
+    rightLowerArm: capture("rightLowerArm"),
+    leftHand: capture("leftHand"),
+    rightHand: capture("rightHand"),
+    leftEye: capture("leftEye"),
+    rightEye: capture("rightEye"),
     leftShoulder: capture("leftShoulder"),
     rightShoulder: capture("rightShoulder"),
     leftLeg: capture("leftUpperLeg"),
@@ -142,6 +154,90 @@ function animateVrmIdle(time) {
   if (b.rightLeg) b.rightLeg.node.rotation.x = b.rightLeg.x + Math.sin(time * 0.0011 + 1.2) * 0.008;
 }
 
+function behaviorCommandWeight(time) {
+  if (!behaviorStartedAt || activeBehavior.intensity <= 0) return 0;
+  const elapsed = time - behaviorStartedAt;
+  const remaining = behaviorExpiresAt - time;
+  if (elapsed < 0 || remaining <= 0) return 0;
+  const fadeIn = Math.min(1, elapsed / 360);
+  const fadeOut = remaining < 520 ? Math.max(0, remaining / 520) : 1;
+  return activeBehavior.intensity * fadeIn * fadeOut;
+}
+
+function applyBehaviorCommand(value) {
+  const command = value && typeof value === "object" ? value : {};
+  const gazeOptions = ["user", "left", "right", "down", "away"];
+  const headOptions = ["neutral", "tilt_left", "tilt_right", "nod_yes", "nod_no"];
+  const gestureOptions = ["none", "explain", "small_wave", "thinking", "shrug", "open_hands", "agreement"];
+  const postureOptions = ["relaxed", "attentive", "thinking", "upright"];
+  const gaze = gazeOptions.includes(command.gaze) ? command.gaze : "user";
+  const head = headOptions.includes(command.head) ? command.head : "neutral";
+  const gesture = gestureOptions.includes(command.gesture) ? command.gesture : "none";
+  const posture = postureOptions.includes(command.posture) ? command.posture : "relaxed";
+  const rawIntensity = Number(command.intensity);
+  const rawDuration = Number(command.duration);
+  const intensity = Number.isFinite(rawIntensity) ? Math.max(0, Math.min(1, rawIntensity)) : 0;
+  const duration = Number.isFinite(rawDuration) ? Math.max(0, Math.min(8, rawDuration)) : 0;
+  activeBehavior = { gaze, head, gesture, posture, intensity, duration };
+  behaviorStartedAt = performance.now();
+  behaviorExpiresAt = behaviorStartedAt + duration * 1000;
+}
+
+function addBoneMotion(bone, x = 0, y = 0, z = 0) {
+  if (!bone?.node) return;
+  bone.node.rotation.x += x;
+  bone.node.rotation.y += y;
+  bone.node.rotation.z += z;
+}
+
+function applyBehaviorPose(time) {
+  const weight = behaviorCommandWeight(time);
+  if (weight <= 0.001) return;
+  const rig = vrm ? vrmIdleBones : genericRig;
+  if (!rig) return;
+  const gazeYaw = { user: 0, left: -0.13, right: 0.13, down: 0.04, away: Math.sin(time * 0.001) * 0.16 }[activeBehavior.gaze] || 0;
+  const gazePitch = activeBehavior.gaze === "down" ? 0.09 : 0;
+  const headTilt = { neutral: 0, tilt_left: 0.13, tilt_right: -0.13, nod_yes: 0, nod_no: 0 }[activeBehavior.head] || 0;
+  const headNod = activeBehavior.head === "nod_yes" ? 0.11 : activeBehavior.head === "nod_no" ? -0.085 : 0;
+  addBoneMotion(rig.head, (gazePitch + headNod) * weight, gazeYaw * weight, headTilt * weight);
+  const postureLean = { relaxed: 0, attentive: -0.035, thinking: 0.025, upright: -0.018 }[activeBehavior.posture] || 0;
+  addBoneMotion(rig.spine || rig.chest, postureLean * weight, 0, 0);
+  addBoneMotion(rig.neck, postureLean * weight * 0.35, 0, 0);
+  switch (activeBehavior.gesture) {
+    case "explain":
+      addBoneMotion(rig.rightArm, -0.05 * weight, 0, 0.25 * weight);
+      addBoneMotion(rig.rightLowerArm, -0.04 * weight, 0, 0.16 * weight);
+      addBoneMotion(rig.leftArm, 0, 0, -0.08 * weight);
+      break;
+    case "small_wave":
+      addBoneMotion(rig.rightArm, -0.08 * weight, 0, 0.38 * weight);
+      addBoneMotion(rig.rightLowerArm, -0.18 * weight, 0, 0.36 * weight);
+      addBoneMotion(rig.rightHand, 0, 0, 0.12 * weight);
+      break;
+    case "thinking":
+      addBoneMotion(rig.rightArm, 0.08 * weight, 0, 0.16 * weight);
+      addBoneMotion(rig.rightLowerArm, -0.12 * weight, 0, 0.24 * weight);
+      break;
+    case "shrug":
+      addBoneMotion(rig.leftArm, 0, 0, -0.20 * weight);
+      addBoneMotion(rig.rightArm, 0, 0, 0.20 * weight);
+      addBoneMotion(rig.leftShoulder, 0, 0, -0.06 * weight);
+      addBoneMotion(rig.rightShoulder, 0, 0, 0.06 * weight);
+      break;
+    case "open_hands":
+      addBoneMotion(rig.leftArm, -0.04 * weight, 0, -0.28 * weight);
+      addBoneMotion(rig.rightArm, -0.04 * weight, 0, 0.28 * weight);
+      addBoneMotion(rig.leftLowerArm, 0, 0, -0.10 * weight);
+      addBoneMotion(rig.rightLowerArm, 0, 0, 0.10 * weight);
+      break;
+    case "agreement":
+      addBoneMotion(rig.rightArm, -0.02 * weight, 0, 0.12 * weight);
+      addBoneMotion(rig.rightLowerArm, -0.04 * weight, 0, 0.08 * weight);
+      break;
+  }
+  addBoneMotion(rig.leftEye, 0, gazeYaw * weight * 0.55, gazePitch * weight * 0.45);
+  addBoneMotion(rig.rightEye, 0, gazeYaw * weight * 0.55, gazePitch * weight * 0.45);
+}
 function normalizedBoneName(value) {
   return String(value || "").toLowerCase().replace(/[^a-z0-9]/g, "").replace(/^mixamorig/, "");
 }
@@ -195,6 +291,12 @@ function captureGenericRig(root) {
     spine: findRigBone(root, [/upperchest$/, /chest$/, /spine[0-9]*$/]),
     leftArm: findRigBone(root, [/leftupperarm$/, /leftarm$/, /upperarml$/, /arml$/]),
     rightArm: findRigBone(root, [/rightupperarm$/, /rightarm$/, /upperarmr$/, /armr$/]),
+    leftLowerArm: findRigBone(root, [/leftforearm$/, /leftlowerarm$/, /forearml$/]),
+    rightLowerArm: findRigBone(root, [/rightforearm$/, /rightlowerarm$/, /forearmr$/]),
+    leftHand: findRigBone(root, [/lefthand$/, /handl$/]),
+    rightHand: findRigBone(root, [/righthand$/, /handr$/]),
+    leftEye: findRigBone(root, [/lefteye$/]),
+    rightEye: findRigBone(root, [/righteye$/]),
     leftLeg: findRigBone(root, [/leftupperleg$/, /leftupleg$/, /leftthigh$/, /leftleg$/]),
     rightLeg: findRigBone(root, [/rightupperleg$/, /rightupleg$/, /rightthigh$/, /rightleg$/]),
     jaw: findRigBone(root, [/jaw$/, /mandible$/]),
@@ -464,6 +566,9 @@ function resetAvatar() {
   genericRig = null;
   avatarIsImported = false;
   mixer = null;
+  activeBehavior = { gaze: "user", head: "neutral", gesture: "none", posture: "relaxed", intensity: 0, duration: 0 };
+  behaviorStartedAt = 0;
+  behaviorExpiresAt = 0;
   errorBox.hidden = true;
   label.textContent = "NENHUM MODELO 3D";
   if (motionLabel) motionLabel.textContent = "IMPORTE UM MODELO PARA COMEÇAR";
@@ -634,10 +739,12 @@ function animate(time) {
     // Use procedural motion when the asset has a rig but no animation clip.
     // Mouth morphs and a jaw bone can still animate while an authored clip plays.
     animateGenericRig(time, !mixer);
+    applyBehaviorPose(time);
   }
   if (vrm) {
-    // Apply procedural pose before VRM's spring-bone simulation each frame.
+    // Apply local AI-directed offsets before the VRM spring-bone simulation.
     animateVrmIdle(time);
+    applyBehaviorPose(time);
     vrm.update(delta);
     if (vrm.expressionManager) {
       if (!mixer && typeof vrm.expressionManager.getExpression === "function" && vrm.expressionManager.getExpression("blink")) {
@@ -699,7 +806,11 @@ window.addEventListener("pagehide", () => {
   console.warn("[Lumi3D] pagehide", { at: performance.now(), modelLoadCount });
 });
 
-window.Lumi3D = { setEmotion, setTalking, setBehaviorState, setLipSyncText, setLipSyncProgress, setPerformanceProfile, loadVRM, loadModel, resetAvatar };
+window.Lumi3D = {
+  setEmotion, setTalking, setBehaviorState, applyBehaviorCommand,
+  setLipSyncText, setLipSyncProgress, setPerformanceProfile,
+  loadVRM, loadModel, resetAvatar
+};
 createAvatar();
 resize();
 window.addEventListener("resize", resize);

@@ -11,12 +11,21 @@ on:
       - "lumi/character/controller.py"
       - "lumi/ui/character_view.py"
       - "lumi/ui/main_window.py"
+      - "lumi/ui/settings_dialog.py"
+      - "lumi/ai/**"
+      - "lumi/services/**"
+      - "lumi/character/**"
+      - "lumi/config.py"
+      - "tests/**"
+      - "README.md"
+      - "CHANGELOG.md"
+      - "docs/**"
   workflow_dispatch:
     inputs:
       tag:
         description: "Tag da versão (exemplo: v1.0.0)"
         required: true
-        default: "v1.3.0"
+        default: "v1.4.0"
         type: string
 
 permissions:

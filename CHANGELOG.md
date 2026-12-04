@@ -1,5 +1,13 @@
 # Histórico de alterações
 
+## 1.4.0
+- Adicionado contrato estruturado de comportamento corporal junto com cada resposta da IA, com olhar, cabeça, postura, gestos, intensidade e duração.
+- Implementado validador Python para limitar comandos a ações reconhecidas e impedir valores fora dos limites.
+- Adicionada camada de animação aditiva e suavizada no Three.js para rigs VRM e esqueletos comuns de GLB/FBX, também sobre clipes incorporados quando os ossos são compatíveis.
+- Adicionada autonomia ociosa opcional: uma decisão corporal adicional via Groq após o intervalo configurado, somente quando há modelo 3D carregado e a janela está sem atividade.
+- Adicionadas configurações para ativar/desativar a autonomia, escolher intervalo e ajustar a intensidade dos movimentos.
+- Mantidos lip sync, reprodução de áudio, enquadramento de meio-corpo e perfil de renderização existente.
+
 ## 1.3.1
 - Sincronização labial por visemas sincronizados com o tempo real do áudio, para VRM e morph targets compatíveis.
 - Ajustes no controle da boca ao iniciar, interromper e concluir a reprodução de voz.

@@ -64,3 +64,30 @@ def test_lip_sync_progress_is_clamped():
     view = FakeWebView()
     CharacterController(view).set_lip_sync_progress(1.5)
     assert "setLipSyncProgress(1.000000)" in view.fake_page.scripts[-1]
+
+
+
+def test_behavior_command_is_serialized_and_sent_to_view():
+    view = FakeWebView()
+    CharacterController(view).apply_behavior({
+        "gesture": "small_wave",
+        "intensity": 0.75,
+        "duration": 3,
+    })
+    script = view.fake_page.scripts[-1]
+    assert "applyBehaviorCommand(" in script
+    assert '"gesture":"small_wave"' in script
+
+
+def test_invalid_behavior_is_sanitized_before_javascript():
+    view = FakeWebView()
+    CharacterController(view).apply_behavior({"gesture": "teleport", "intensity": 8})
+    script = view.fake_page.scripts[-1]
+    assert '"gesture":"none"' in script
+    assert '"intensity":0' in script
+
+
+def test_clear_behavior_sends_neutral_command():
+    view = FakeWebView()
+    CharacterController(view).clear_behavior()
+    assert "applyBehaviorCommand(" in view.fake_page.scripts[-1]

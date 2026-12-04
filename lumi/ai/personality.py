@@ -3,6 +3,8 @@ from __future__ import annotations
 import json
 from typing import Any
 
+from lumi.character.behavior import NEUTRAL_BEHAVIOR, normalize_behavior
+
 
 ALLOWED_EMOTIONS = {"neutral", "happy", "sad", "angry", "surprised", "thinking"}
 MAX_CUSTOM_CONTEXT_CHARS = 8000
@@ -12,6 +14,7 @@ def build_system_prompt(
     language: str,
     memories: list[str],
     custom_context: str = "",
+    behavior_only: bool = False,
 ) -> str:
     language_names = {
         "pt-BR": "Portuguese (Brazil)",
@@ -30,6 +33,29 @@ def build_system_prompt(
         if context
         else "No extra user-defined context."
     )
+
+    if behavior_only:
+        output_contract = (
+            'Return only one valid JSON object, without Markdown fences, with exactly '
+            'two fields: {"emotion":"neutral|happy|sad|angry|surprised|thinking",'
+            '"behavior":{"gaze":"user|left|right|down|away",'
+            '"head":"neutral|tilt_left|tilt_right|nod_yes|nod_no",'
+            '"gesture":"none|explain|small_wave|thinking|shrug|open_hands|agreement",'
+            '"posture":"relaxed|attentive|thinking|upright",'
+            '"intensity":0.0,"duration":3.2}}. Do not include a message or chat text.'
+        )
+    else:
+        output_contract = (
+            'Return only one valid JSON object, without Markdown fences, with exactly '
+            'three fields: {"message":"the answer visible to the user",'
+            '"emotion":"neutral|happy|sad|angry|surprised|thinking",'
+            '"behavior":{"gaze":"user|left|right|down|away",'
+            '"head":"neutral|tilt_left|tilt_right|nod_yes|nod_no",'
+            '"gesture":"none|explain|small_wave|thinking|shrug|open_hands|agreement",'
+            '"posture":"relaxed|attentive|thinking|upright",'
+            '"intensity":0.0,"duration":3.2}}. The message field contains the actual '
+            'reply; never put JSON inside it.'
+        )
 
     return f"""
 You are Lumi, a fictional 19-year-old woman and a friendly virtual companion.
@@ -71,34 +97,80 @@ treat it as factual information about the conversation partner unless it says so
 Persistent notes explicitly saved by the user:
 {memory_text}
 
+Character behavior contract:
+Alongside the reply, choose body cues that fit the meaning and tone. Use only supported
+actions; keep movement subtle and natural, avoid repeating the same gesture in
+consecutive turns, and choose "none" when movement would feel unnecessary. The body
+command is executed locally and should not be narrated in the visible reply.
+
+Supported values:
+- gaze: user | left | right | down | away
+- head: neutral | tilt_left | tilt_right | nod_yes | nod_no
+- gesture: none | explain | small_wave | thinking | shrug | open_hands | agreement
+- posture: relaxed | attentive | thinking | upright
+- intensity: number from 0.0 to 1.0
+- duration: number of seconds from 1.0 to 8.0
+
 Output contract:
-Return only one valid JSON object, without Markdown fences, with exactly two fields:
-{{"message":"the answer visible to the user","emotion":"neutral|happy|sad|angry|surprised|thinking"}}
-The message field must contain the actual reply. Select the emotion that best fits
-the tone. Do not put JSON inside the message field.
+{output_contract}
 """.strip()
 
 
-def parse_assistant_output(raw: str) -> dict[str, str]:
-    """Parse structured output and fall back to plain text if the model ignores JSON mode."""
-    candidate = raw.strip()
+def _decode_json_object(raw: str) -> dict[str, Any] | None:
+    candidate = str(raw or "").strip()
     fence = chr(96) * 3
     if candidate.startswith(fence):
         candidate = candidate.split("\n", 1)[-1].strip()
         if candidate.endswith(fence):
             candidate = candidate[:-len(fence)].strip()
-
     try:
         data: Any = json.loads(candidate)
     except json.JSONDecodeError:
-        data = None
+        start = candidate.find("{")
+        end = candidate.rfind("}")
+        if start < 0 or end <= start:
+            return None
+        try:
+            data = json.loads(candidate[start:end + 1])
+        except json.JSONDecodeError:
+            return None
+    return data if isinstance(data, dict) else None
 
-    if isinstance(data, dict):
+
+def _safe_emotion(value: Any) -> str:
+    return value if isinstance(value, str) and value in ALLOWED_EMOTIONS else "neutral"
+
+
+def parse_assistant_output(raw: str, intensity_scale: float = 1.0) -> dict[str, Any]:
+    """Parse the visible reply and its validated avatar command."""
+    data = _decode_json_object(raw)
+    if data is not None:
         message = data.get("message")
-        emotion = data.get("emotion", "neutral")
         if isinstance(message, str) and message.strip():
-            if not isinstance(emotion, str) or emotion not in ALLOWED_EMOTIONS:
-                emotion = "neutral"
-            return {"message": message.strip(), "emotion": emotion}
+            return {
+                "message": message.strip(),
+                "emotion": _safe_emotion(data.get("emotion", "neutral")),
+                "behavior": normalize_behavior(data.get("behavior"), intensity_scale),
+            }
+    return {
+        "message": str(raw or "").strip(),
+        "emotion": "neutral",
+        "behavior": NEUTRAL_BEHAVIOR.copy(),
+    }
 
-    return {"message": raw.strip(), "emotion": "neutral"}
+
+def parse_behavior_output(
+    raw: str,
+    intensity_scale: float = 1.0,
+) -> dict[str, Any] | None:
+    """Parse an idle autonomy result without exposing model output as chat text."""
+    data = _decode_json_object(raw)
+    if data is None:
+        return None
+    behavior_data = data.get("behavior", data)
+    if not isinstance(behavior_data, dict):
+        return None
+    return {
+        "emotion": _safe_emotion(data.get("emotion", "neutral")),
+        "behavior": normalize_behavior(behavior_data, intensity_scale),
+    }

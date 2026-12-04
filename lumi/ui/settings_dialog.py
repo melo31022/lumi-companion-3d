@@ -126,6 +126,52 @@ class SettingsDialog(QDialog):
         performance_form.addRow(performance_help)
         layout.addWidget(performance_group)
 
+        autonomy_group = QGroupBox("Autonomia corporal")
+        autonomy_form = QFormLayout(autonomy_group)
+        self.autonomy_enabled = QCheckBox(
+            "Permitir decisões espontâneas de movimento enquanto a Lumi estiver ociosa"
+        )
+        self.autonomy_enabled.setChecked(bool(settings.get("autonomy_enabled", True)))
+        self.autonomy_interval = QComboBox()
+        for label, value in [
+            ("30 segundos · mais frequente", 30),
+            ("45 segundos · equilibrado", 45),
+            ("60 segundos", 60),
+            ("90 segundos · menos chamadas", 90),
+        ]:
+            self.autonomy_interval.addItem(label, value)
+        interval_index = self.autonomy_interval.findData(
+            int(settings.get("autonomy_interval_seconds", 45))
+        )
+        self.autonomy_interval.setCurrentIndex(max(0, interval_index))
+        self.autonomy_interval.setEnabled(self.autonomy_enabled.isChecked())
+        self.autonomy_enabled.toggled.connect(self.autonomy_interval.setEnabled)
+
+        self.behavior_intensity = QComboBox()
+        for label, value in [
+            ("Discreta", 0.55),
+            ("Natural · recomendada", 0.8),
+            ("Expressiva", 1.0),
+        ]:
+            self.behavior_intensity.addItem(label, value)
+        intensity_index = self.behavior_intensity.findData(
+            float(settings.get("behavior_intensity", 0.8))
+        )
+        self.behavior_intensity.setCurrentIndex(max(0, intensity_index))
+        autonomy_form.addRow(self.autonomy_enabled)
+        autonomy_form.addRow("Intervalo entre decisões ociosas", self.autonomy_interval)
+        autonomy_form.addRow("Intensidade dos movimentos", self.behavior_intensity)
+        autonomy_help = QLabel(
+            "Os gestos das respostas normais são escolhidos na própria chamada de conversa. "
+            "A autonomia ociosa faz uma chamada extra à Groq no intervalo escolhido, somente "
+            "quando há um modelo 3D carregado e a janela está sem atividade. "
+            "Desative esta opção para não gerar chamadas extras em segundo plano."
+        )
+        autonomy_help.setWordWrap(True)
+        autonomy_help.setObjectName("Subtitle")
+        autonomy_form.addRow(autonomy_help)
+        layout.addWidget(autonomy_group)
+
         audio_group = QGroupBox("Saída de áudio")
         audio_form = QFormLayout(audio_group)
         self.audio_output_device = QComboBox()
@@ -552,6 +598,9 @@ class SettingsDialog(QDialog):
             "audio_output_device": str(self.audio_output_device.currentData() or ""),
             "performance_profile": self.performance_profile.currentData(),
             "ui_animations": self.ui_animations.isChecked(),
+            "autonomy_enabled": self.autonomy_enabled.isChecked(),
+            "autonomy_interval_seconds": int(self.autonomy_interval.currentData() or 45),
+            "behavior_intensity": float(self.behavior_intensity.currentData() or 0.8),
             "model": self.model.text().strip() or "openai/gpt-oss-120b",
             "language": self.language.currentData(),
             "custom_context": self.custom_context.toPlainText().strip()[:8000],

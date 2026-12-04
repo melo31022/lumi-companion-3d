@@ -12,20 +12,22 @@ A Lumi é uma aplicação desktop **Python-first**. Python controla a janela, co
 6. O usuário envia uma mensagem pelo chat.
 7. ChatService monta o prompt com personalidade, contexto personalizado, notas salvas, mensagens recentes e texto atual.
 8. GroqClient chama a API compatível com Chat Completions da Groq em uma tarefa QThread, sem bloquear a interface.
-9. O parser extrai a resposta e uma emoção semântica.
-10. MemoryStore salva as mensagens concluídas no SQLite.
-11. Se a voz estiver ligada, VoiceManager escolhe Piper, Fish Audio ou ElevenLabs.
-12. Piper sintetiza localmente usando um modelo ONNX pt-BR; os provedores Fish Audio e ElevenLabs usam serviços externos.
-13. QMediaPlayer reproduz o arquivo de áudio e o controlador sinaliza que a personagem está falando.
+9. O parser extrai a resposta, a emoção e um comando corporal estruturado; behavior.py valida nomes, intensidade e duração antes de encaminhar a ação.
+10. CharacterController envia o comando validado ao visualizador Three.js, que interpola movimentos aditivos localmente por um período limitado.
+11. MemoryStore salva as mensagens concluídas no SQLite.
+12. Se a voz estiver ligada, VoiceManager escolhe Piper, Fish Audio ou ElevenLabs.
+13. Piper sintetiza localmente usando um modelo ONNX pt-BR; os provedores Fish Audio e ElevenLabs usam serviços externos.
+14. QMediaPlayer reproduz o arquivo de áudio e o controlador sinaliza que a personagem está falando.
+15. Quando a autonomia está ativada, QTimer observa a janela. Após o intervalo configurado sem atividade e com um modelo carregado, um worker separado solicita à Groq uma única ação corporal não verbal. Não há chamadas por quadro de animação.
 
 ## Módulos principais
 
 | Módulo | Responsabilidade |
 | --- | --- |
 | lumi/ui | Janela, chat, configurações e visualizador 3D. |
-| lumi/character | Controlador do avatar e importação/armazenamento de modelos 3D. |
+| lumi/character | Controlador do avatar, validação de comandos corporais e importação/armazenamento de modelos 3D. |
 | lumi/ai | Cliente Groq e prompt/persona com contexto configurável. |
-| lumi/services | Orquestração das respostas do chat. |
+| lumi/services | Orquestração das respostas do chat e decisões não verbais durante períodos ociosos. |
 | lumi/memory | Histórico e notas persistentes em SQLite. |
 | lumi/voice | Interface comum e implementações dos provedores TTS. |
 | lumi/workers.py | Execução das chamadas de rede e síntese em segundo plano. |
@@ -60,3 +62,12 @@ No Windows, a Lumi usa normalmente %APPDATA%\Lumi; no Linux, ~/.config/Lumi:
 - audio-cache/: arquivos temporários.
 - voices/piper/: modelos de voz baixados.
 - models/: modelos 3D importados.
+
+
+## Motor de comportamento
+
+A resposta normal da IA inclui um objeto behavior com olhar, ação da cabeça, gesto, postura, intensidade e duração. O módulo lumi/character/behavior.py funciona como fronteira de validação: valores desconhecidos são descartados, intensidade é limitada a 0–1 e duração a 1–8 segundos. O controlador envia somente esse objeto normalizado ao JavaScript.
+
+O visualizador Three.js aplica offsets aditivos aos ossos detectados e faz fade-in/fade-out localmente. A camada funciona junto da animação procedural e pode ser sobreposta a clipes incorporados quando o modelo expõe os ossos usados pelo gesto. A detecção é baseada em nomes comuns; modelos com rigs personalizados podem não responder a todos os comandos.
+
+A autonomia ociosa usa um QTimer de baixa frequência e um worker de rede independente. Ela só solicita uma ação quando a opção está ativa, existe um modelo importado e a janela está visível e sem atividade. O intervalo padrão é 45 segundos; desativar a opção elimina essas chamadas adicionais. Nenhuma requisição é feita por quadro de animação.
