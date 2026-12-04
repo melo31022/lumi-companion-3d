@@ -349,14 +349,17 @@ function animateGenericRig(time, animateBody = true) {
   }
 
   const mouthOpen = talking ? 0.42 + Math.abs(Math.sin(time * 0.017)) * 0.48 : 0;
-  if (rig.jaw) {
+  // Preserve authored jaw and face animation when an imported clip is playing.
+  if (rig.jaw && (!mixer || talking)) {
     const jawTarget = talking ? 0.10 + mouthOpen * 0.12 : 0;
     rig.jaw.node.rotation.x = rig.jaw.x + jawTarget;
   }
-  for (const morph of rig.mouthMorphs) {
-    morph.mesh.morphTargetInfluences[morph.index] = Math.max(
-      0, Math.min(1, morph.base + mouthOpen)
-    );
+  if (!mixer || talking) {
+    for (const morph of rig.mouthMorphs) {
+      morph.mesh.morphTargetInfluences[morph.index] = Math.max(
+        0, Math.min(1, morph.base + mouthOpen)
+      );
+    }
   }
 }
 
@@ -496,7 +499,13 @@ async function loadModel(url, displayName = "Modelo 3D") {
 
     if (motionLabel) {
       if (vrm) {
-        motionLabel.textContent = "VRM · EXPRESSÕES E FALA";
+        const vrmHasMouth = Boolean(
+          (vrm.expressionManager?.getExpression?.("aa")) ||
+          genericRig.hasMouth || vrmIdleBones?.jaw
+        );
+        motionLabel.textContent = vrmHasMouth
+          ? "VRM · BOCA ARTICULÁVEL"
+          : "VRM · SEM BOCA ARTICULADA";
       } else {
         const bodyStatus = mixer
           ? "ANIMAÇÃO DO ARQUIVO"
