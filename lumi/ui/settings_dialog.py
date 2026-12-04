@@ -3,6 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from PySide6.QtWidgets import (
+    QCheckBox,
     QComboBox,
     QDialog,
     QDialogButtonBox,
@@ -95,6 +96,31 @@ class SettingsDialog(QDialog):
         display_help.setObjectName("Subtitle")
         display_form.addRow(display_help)
         layout.addWidget(display_group)
+
+        performance_group = QGroupBox("Desempenho e interface")
+        performance_form = QFormLayout(performance_group)
+        self.performance_profile = QComboBox()
+        self.performance_profile.addItem("Economia · menos recursos", "economy")
+        self.performance_profile.addItem("Equilibrado · recomendado", "balanced")
+        self.performance_profile.addItem("Qualidade · mais fluidez", "quality")
+        self.performance_profile.setCurrentIndex(
+            max(0, self.performance_profile.findData(
+                settings.get("performance_profile", "balanced")
+            ))
+        )
+        self.ui_animations = QCheckBox("Usar transições suaves da interface")
+        self.ui_animations.setChecked(bool(settings.get("ui_animations", True)))
+        performance_form.addRow("Perfil do personagem 3D", self.performance_profile)
+        performance_form.addRow(self.ui_animations)
+        performance_help = QLabel(
+            "Economia reduz a renderização para computadores modestos. "
+            "Qualidade aumenta a taxa de quadros. As animações da interface "
+            "podem ser desligadas separadamente."
+        )
+        performance_help.setWordWrap(True)
+        performance_help.setObjectName("Subtitle")
+        performance_form.addRow(performance_help)
+        layout.addWidget(performance_group)
 
         ai_group = QGroupBox("Inteligência")
         ai_form = QFormLayout(ai_group)
@@ -190,6 +216,7 @@ class SettingsDialog(QDialog):
         voice_form = QFormLayout(voice_group)
         self.provider = QComboBox()
         self.provider.addItem("Piper · local e gratuito", "piper")
+        self.provider.addItem("Cartesia Sonic · baixa latência", "cartesia")
         self.provider.addItem("Fish Audio · API", "fish_audio")
         self.provider.addItem("ElevenLabs · API", "elevenlabs")
         self.provider.setCurrentIndex(
@@ -222,6 +249,11 @@ class SettingsDialog(QDialog):
         self.eleven_voice = QLineEdit(settings.get("elevenlabs_voice_id", ""))
         self.eleven_model = QLineEdit(settings.get("elevenlabs_model", "eleven_multilingual_v2"))
 
+        self.cartesia_key = QLineEdit(secrets.get("CARTESIA_API_KEY", ""))
+        self.cartesia_key.setEchoMode(QLineEdit.EchoMode.Password)
+        self.cartesia_voice = QLineEdit(settings.get("cartesia_voice_id", ""))
+        self.cartesia_model = QLineEdit(settings.get("cartesia_model", "sonic-3.6"))
+
         voice_form.addRow("Provedor", self.provider)
         voice_form.addRow("Estilo", self.voice_style)
         voice_form.addRow("Voz Piper", self.piper_voice)
@@ -231,11 +263,16 @@ class SettingsDialog(QDialog):
         voice_form.addRow("ElevenLabs API Key", self.eleven_key)
         voice_form.addRow("ElevenLabs Voice ID", self.eleven_voice)
         voice_form.addRow("ElevenLabs model", self.eleven_model)
+        voice_form.addRow("Cartesia API Key", self.cartesia_key)
+        voice_form.addRow("Cartesia Voice ID", self.cartesia_voice)
+        voice_form.addRow("Cartesia model", self.cartesia_model)
         layout.addWidget(voice_group)
 
         note = QLabel(
-            "Piper é gratuito, funciona offline e não usa chave nem limite de requisições. "
-            "Na primeira fala, a Lumi baixa a voz pt-BR escolhida (cerca de 63 MB)."
+            "Piper é gratuito e funciona offline após baixar o modelo de voz. "
+            "Cartesia Sonic é a opção online de menor latência: adicione a API Key e "
+            "o Voice ID da voz escolhida (feminina ou masculina) no catálogo da Cartesia. "
+            "Fish Audio e ElevenLabs também aceitam IDs de vozes personalizados."
         )
         note.setWordWrap(True)
         note.setObjectName("Subtitle")
@@ -281,6 +318,8 @@ class SettingsDialog(QDialog):
         settings.update({
             "display_mode": self.display_mode.currentData(),
             "window_resolution": self.window_resolution.currentData(),
+            "performance_profile": self.performance_profile.currentData(),
+            "ui_animations": self.ui_animations.isChecked(),
             "model": self.model.text().strip() or "openai/gpt-oss-120b",
             "language": self.language.currentData(),
             "custom_context": self.custom_context.toPlainText().strip()[:8000],
@@ -292,11 +331,14 @@ class SettingsDialog(QDialog):
             "fish_model": self.fish_model.text().strip() or "s2.1-pro",
             "elevenlabs_voice_id": self.eleven_voice.text().strip(),
             "elevenlabs_model": self.eleven_model.text().strip() or "eleven_multilingual_v2",
+            "cartesia_voice_id": self.cartesia_voice.text().strip(),
+            "cartesia_model": self.cartesia_model.text().strip() or "sonic-3.6",
         })
         self.store.save(settings)
         self.store.save_secrets({
             "GROQ_API_KEY": self.groq_key.text(),
             "FISH_AUDIO_API_KEY": self.fish_key.text(),
             "ELEVENLABS_API_KEY": self.eleven_key.text(),
+            "CARTESIA_API_KEY": self.cartesia_key.text(),
         })
         self.accept()
