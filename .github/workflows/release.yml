@@ -213,6 +213,7 @@ jobs:
             echo "Informe uma tag de versão válida, como v1.0.0."
             exit 1
           fi
+          echo "Building $TAG from commit $GITHUB_SHA"
 
           echo "Arquivos que serão publicados:"
           ls -lh release-assets/
