@@ -1,5 +1,14 @@
 # Histórico de alterações
 
+## 1.0.4
+
+- Interface principal reorganizada automaticamente: painéis lado a lado em janelas largas e empilhados em janelas estreitas.
+- Reduzido o tamanho mínimo da janela para acomodar resoluções menores.
+- Configurações redimensionáveis de acordo com a área disponível na tela.
+- Editor de contexto da IA destacado, com contador de caracteres e ação para limpar o texto.
+- Mantido o envio do contexto personalizado junto às instruções de sistema em cada conversa.
+
+
 ## 1.0.3
 
 - Adicionada importação de modelos 3D VRM, GLB, glTF, FBX, OBJ e STL pela janela principal ou configurações.
