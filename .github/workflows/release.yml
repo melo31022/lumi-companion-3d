@@ -12,7 +12,7 @@ on:
       tag:
         description: "Tag da versão (exemplo: v1.0.0)"
         required: true
-        default: "v1.1.1"
+        default: "v1.2.0"
         type: string
 
 permissions:
@@ -207,10 +207,10 @@ jobs:
           set -euo pipefail
           TAG="$RELEASE_TAG"
           if [ -z "$TAG" ]; then
-            TAG="v1.1.1"
+            TAG="$(python3 -c 'import tomllib; print("v" + tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')"
           fi
-          if [ "$TAG" = "main" ]; then
-            echo "Informe uma tag de versão válida, como v1.0.0."
+          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Informe uma tag SemVer válida, como v1.2.0."
             exit 1
           fi
           echo "Preparing final $TAG build from main commit $GITHUB_SHA"
