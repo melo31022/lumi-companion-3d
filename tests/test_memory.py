@@ -27,3 +27,21 @@ def test_clear_messages_does_not_delete_memories(tmp_path):
     store.clear_messages()
     assert store.recent_messages() == []
     assert store.memories() == ["Lembrete importante"]
+
+
+def test_forget_many_removes_only_selected_memories(tmp_path):
+    store = MemoryStore(tmp_path / "memory.sqlite3")
+    store.remember("Gosta de jogos")
+    store.remember("Prefere respostas curtas")
+    store.remember("Estuda programação")
+    assert store.forget_many(["Gosta de jogos", "Estuda programação"]) == 2
+    assert store.memories() == ["Prefere respostas curtas"]
+
+
+def test_clear_memories_keeps_conversation_history(tmp_path):
+    store = MemoryStore(tmp_path / "memory.sqlite3")
+    store.add_message("user", "Oi")
+    store.remember("Lembrança")
+    assert store.clear_memories() == 1
+    assert store.memories() == []
+    assert store.recent_messages() == [{"role": "user", "content": "Oi"}]
