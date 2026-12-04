@@ -319,6 +319,7 @@ class SettingsDialog(QDialog):
         buttons = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel
         )
+        self.dialog_buttons = buttons
         buttons.accepted.connect(self._save)
         buttons.rejected.connect(self.reject)
         root_layout.addWidget(buttons)
@@ -336,6 +337,7 @@ class SettingsDialog(QDialog):
         gender = self.cartesia_gender.currentData() or None
         self.cartesia_load_button.setEnabled(False)
         self.cartesia_preview_button.setEnabled(False)
+        self.dialog_buttons.setEnabled(False)
         self.cartesia_voice_status.setText("Buscando vozes pt-BR...")
         worker = FunctionWorker(
             lambda: CartesiaProvider.list_voices(api_key, "pt-BR", gender), self
@@ -404,6 +406,8 @@ class SettingsDialog(QDialog):
             return
 
         self.cartesia_preview_button.setEnabled(False)
+        self.cartesia_load_button.setEnabled(False)
+        self.dialog_buttons.setEnabled(False)
         self.cartesia_voice_status.setText("Baixando prévia...")
         worker = FunctionWorker(
             lambda: CartesiaProvider.download_preview(api_key, str(preview_url)), self
@@ -433,6 +437,7 @@ class SettingsDialog(QDialog):
             self.cartesia_worker = None
         self.cartesia_load_button.setEnabled(True)
         self.cartesia_preview_button.setEnabled(True)
+        self.dialog_buttons.setEnabled(True)
 
     def _current_cartesia_voice_id(self) -> str:
         value = self.cartesia_voice.currentData()
@@ -440,10 +445,18 @@ class SettingsDialog(QDialog):
             return str(value.get("id") or "").strip()
         return self.cartesia_voice.currentText().strip()
 
-    def closeEvent(self, event) -> None:
+    def _finish_pending_cartesia_work(self) -> None:
         worker = self.cartesia_worker
         if worker and worker.isRunning():
             worker.wait()
+        self.cartesia_preview_player.stop()
+
+    def reject(self) -> None:
+        self._finish_pending_cartesia_work()
+        super().reject()
+
+    def closeEvent(self, event) -> None:
+        self._finish_pending_cartesia_work()
         super().closeEvent(event)
 
     def _update_context_count(self) -> None:
