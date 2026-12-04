@@ -51,3 +51,16 @@ def test_reset_clears_current_avatar():
     view = FakeWebView()
     CharacterController(view).reset_avatar()
     assert "resetAvatar()" in view.fake_page.scripts[-1]
+
+
+def test_lip_sync_text_is_passed_safely_to_javascript():
+    view = FakeWebView()
+    CharacterController(view).set_lip_sync_text('Olá, "Lumi"!')
+    assert "setLipSyncText(" in view.fake_page.scripts[-1]
+    assert r'\\"Lumi\\"' in view.fake_page.scripts[-1]
+
+
+def test_lip_sync_progress_is_clamped():
+    view = FakeWebView()
+    CharacterController(view).set_lip_sync_progress(1.5)
+    assert "setLipSyncProgress(1.000000)" in view.fake_page.scripts[-1]
