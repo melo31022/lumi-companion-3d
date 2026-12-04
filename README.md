@@ -20,8 +20,10 @@ A **Lumi** é uma companheira virtual para desktop: conversa por texto, responde
 - **Cartesia Sonic 3.6:** provedor online de baixa latência, com catálogo de vozes pt-BR, filtro por vozes femininas/masculinas e prévias.
 - **Piper TTS:** voz local, gratuita, sem API Key e sem limite de requisições por minuto.
 - Fish Audio e ElevenLabs como provedores online alternativos.
+- Seleção do alto-falante ou fone de ouvido que reproduz a voz, com atualização da lista de dispositivos e salvamento da escolha.
 - Sincronização de início do texto com a reprodução da voz: a resposta fica aguardando a síntese do áudio e aparece quando a reprodução começa.
-- Movimento da boca durante a fala e expressões compatíveis com o personagem.
+- Movimento procedural de cabeça, tronco e braços em rigs importados compatíveis; boca animada por morph targets ou osso de mandíbula quando disponíveis.
+- Indicador no visualizador mostrando se o modelo oferece animação de arquivo, rig automático e/ou boca articulada.
 - Português brasileiro, inglês, espanhol e seleção automática de idioma.
 
 ## Baixar
@@ -84,6 +86,8 @@ Para GLB, VRM e STL, basta escolher o arquivo. Para glTF, FBX e OBJ, a Lumi tamb
 
 A importação copia o modelo para a pasta de dados da Lumi. Assim, ele continua disponível mesmo que você mova ou apague o arquivo original. O modelo selecionado é carregado automaticamente nas próximas inicializações.
 
+A Lumi tenta animar rigs de GLB/glTF e FBX usando nomes comuns de ossos (cabeça, coluna, braços e mandíbula). Se houver clipes de animação no arquivo, o primeiro clipe é reproduzido. A boca só pode acompanhar a fala quando o modelo contém um morph target de boca/visema reconhecido ou um osso de mandíbula. OBJ/STL não carregam esqueleto nem expressões faciais; nesses formatos, só há movimento leve do modelo inteiro.
+
 Use **Usar personagem padrão** nas configurações para voltar ao avatar humanoide minimalista. A Lumi não converte formatos: para arquivos de outros tipos, exporte pelo seu programa 3D para GLB ou glTF antes de importar.
 
 ## Voz
@@ -108,6 +112,10 @@ A Cartesia exige uma API Key e um Voice ID. As vozes disponíveis dependem do ca
 **Sincronização:** para evitar que o texto apareça muito antes da fala, a Lumi aguarda o áudio completo da resposta ficar pronto. No início da reprodução, texto e voz são apresentados juntos. Isso sincroniza o início, mas não é streaming de texto palavra por palavra; se a síntese falhar, a Lumi mostra o texto normalmente.
 
 Em **Configurações → Desempenho e interface**, escolha Economia, Equilibrado ou Qualidade. Também é possível desligar a transição suave da janela.
+
+### Escolher onde a voz toca
+
+Em **Configurações → Saída de áudio**, selecione **Padrão do sistema**, os alto-falantes internos, um headset/fone ou outro dispositivo conectado. Use **Atualizar dispositivos** depois de conectar ou desconectar um aparelho. A escolha fica salva e é reaplicada quando a Lumi abre. As prévias de voz também usam a saída selecionada.
 
 A Lumi gera voz de saída. Ela não recebe áudio pelo microfone nesta versão.
 
@@ -143,7 +151,7 @@ As chaves ficam em um arquivo local .env. Não compartilhe esse arquivo nem capt
 
 ## Limitações conhecidas
 
-- Nem todo recurso de um formato/modelo é suportado por seu loader. Animações dependem do arquivo; expressões faciais avançadas são específicas de VRM.
+- Nem todo recurso de um formato/modelo é suportado por seu loader. Animações dependem do arquivo e da estrutura do rig; a boca precisa de morph targets de visema/boca ou de uma mandíbula articulada.
 - O enquadramento automático ajusta escala e posição, mas a orientação frontal pode variar entre modelos.
 - A sincronização labial é aproximada, não fonema por fonema.
 - Modelos muito pesados podem consumir bastante RAM e GPU. Em computadores de entrada, prefira arquivos leves.
