@@ -3,7 +3,7 @@ from __future__ import annotations
 from html import escape
 from pathlib import Path
 
-from PySide6.QtCore import QUrl, Qt
+from PySide6.QtCore import QUrl, Qt, QSize
 from PySide6.QtMultimedia import QAudioOutput, QMediaPlayer
 from PySide6.QtWidgets import (
     QFrame,
@@ -63,6 +63,10 @@ class MainWindow(QMainWindow):
         topbar.addWidget(brand)
         topbar.addWidget(descriptor)
         topbar.addStretch(1)
+        self.fullscreen_button = QPushButton("Tela cheia")
+        self.fullscreen_button.setObjectName("GhostButton")
+        self.fullscreen_button.clicked.connect(self._toggle_fullscreen)
+        topbar.addWidget(self.fullscreen_button)
         self.settings_button = QPushButton("⚙  Configurações")
         self.settings_button.setObjectName("GhostButton")
         self.settings_button.clicked.connect(self._open_settings)
@@ -170,6 +174,7 @@ class MainWindow(QMainWindow):
         page.addWidget(self.content_splitter, 1)
         self.setCentralWidget(central)
         self._update_responsive_layout()
+        self._apply_display_settings()
 
         self._restore_transcript()
         if not self.memory.recent_transcript(limit=1):
@@ -190,6 +195,40 @@ class MainWindow(QMainWindow):
         if self.content_splitter.orientation() != orientation:
             self.content_splitter.setOrientation(orientation)
             self.content_splitter.setSizes([390, 470] if compact else [560, 620])
+
+    def _apply_display_settings(self) -> None:
+        settings = self.settings_store.load()
+        mode = settings.get("display_mode", "windowed")
+        size_text = str(settings.get("window_resolution", "1280x820"))
+        try:
+            width, height = (int(value) for value in size_text.lower().split("x", 1))
+        except (TypeError, ValueError):
+            width, height = 1280, 820
+
+        screen = self.screen()
+        available = screen.availableGeometry() if screen else self.geometry()
+        width = max(640, min(width, available.width()))
+        height = max(560, min(height, available.height()))
+        if mode == "fullscreen":
+            self.showFullScreen()
+            self.fullscreen_button.setText("Sair da tela cheia")
+        else:
+            self.showNormal()
+            self.resize(width, height)
+            self.fullscreen_button.setText("Tela cheia")
+
+    def _toggle_fullscreen(self) -> None:
+        settings = self.settings_store.load()
+        if self.isFullScreen():
+            settings["display_mode"] = "windowed"
+            self.settings_store.save(settings)
+            self.showNormal()
+            self._apply_display_settings()
+        else:
+            settings["display_mode"] = "fullscreen"
+            self.settings_store.save(settings)
+            self.showFullScreen()
+            self.fullscreen_button.setText("Sair da tela cheia")
 
     def _append_message(self, role: str, content: str) -> None:
         safe = escape(content).replace("\n", "<br>")
@@ -348,6 +387,7 @@ class MainWindow(QMainWindow):
         dialog = SettingsDialog(self.settings_store, self)
         if dialog.exec():
             settings = self.settings_store.load()
+            self._apply_display_settings()
             model_path = str(settings.get("character_model_path") or "").strip()
             if model_path and Path(model_path).is_file():
                 self.character_view.load_model(model_path)
