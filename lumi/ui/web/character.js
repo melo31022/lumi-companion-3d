@@ -537,6 +537,10 @@ function animate(time) {
     animateVrmIdle(time);
     vrm.update(delta);
     if (vrm.expressionManager) {
+      if (!mixer && typeof vrm.expressionManager.getExpression === "function" && vrm.expressionManager.getExpression("blink")) {
+        const blink = Math.pow(Math.max(0, Math.sin(time * 0.00105)), 26);
+        try { vrm.expressionManager.setValue("blink", blink); } catch (_) {}
+      }
       const hasAaExpression =
         typeof vrm.expressionManager.getExpression !== "function" ||
         Boolean(vrm.expressionManager.getExpression("aa"));
