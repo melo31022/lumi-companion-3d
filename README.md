@@ -9,7 +9,7 @@ A **Lumi** é uma companheira virtual para desktop: conversa por texto, responde
 ## Recursos
 
 - Interface desktop responsiva em Python e PySide6, com paleta grafite e verde-sálvia, transição inicial suave e painéis adaptáveis.
-- Personagem humanoide cúbica padrão, com feições, movimentos de descanso, piscadas, gestos e expressões.
+- Personagem humanoide geométrico minimalista, com feições, membros articulados, movimentos de descanso, piscadas, gestos e expressões.
 - Perfis de renderização Economia, Equilibrado e Qualidade, ajustando taxa de quadros e resolução interna do avatar.
 - Importação de modelos próprios: **VRM, GLB, glTF, FBX, OBJ e STL**.
 - Enquadramento automático do modelo importado na janela 3D.
@@ -84,7 +84,7 @@ Para GLB, VRM e STL, basta escolher o arquivo. Para glTF, FBX e OBJ, a Lumi tamb
 
 A importação copia o modelo para a pasta de dados da Lumi. Assim, ele continua disponível mesmo que você mova ou apague o arquivo original. O modelo selecionado é carregado automaticamente nas próximas inicializações.
 
-Use **Usar personagem padrão** nas configurações para voltar ao avatar cúbico. A Lumi não converte formatos: para arquivos de outros tipos, exporte pelo seu programa 3D para GLB ou glTF antes de importar.
+Use **Usar personagem padrão** nas configurações para voltar ao avatar humanoide minimalista. A Lumi não converte formatos: para arquivos de outros tipos, exporte pelo seu programa 3D para GLB ou glTF antes de importar.
 
 ## Voz
 
