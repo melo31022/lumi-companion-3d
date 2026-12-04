@@ -616,15 +616,28 @@ function animate(time) {
     vrm.update(delta);
     animateVrmIdle(time);
     if (vrm.expressionManager) {
-      try {
-        vrm.expressionManager.setValue(
-          "aa", talking ? 0.45 + Math.abs(Math.sin(time * 0.014)) * 0.35 : 0
-        );
-      } catch (_) {
-        if (genericRig?.hasMouth) animateGenericRig(time, false);
+      const hasAaExpression =
+        typeof vrm.expressionManager.getExpression !== "function" ||
+        Boolean(vrm.expressionManager.getExpression("aa"));
+      if (hasAaExpression) {
+        try {
+          vrm.expressionManager.setValue(
+            "aa", talking ? 0.45 + Math.abs(Math.sin(time * 0.014)) * 0.35 : 0
+          );
+        } catch (_) {
+          if (genericRig?.hasMouth) animateGenericRig(time, false);
+        }
+      } else if (genericRig?.hasMouth) {
+        animateGenericRig(time, false);
+      } else if (vrmIdleBones?.jaw) {
+        const jaw = vrmIdleBones.jaw;
+        jaw.node.rotation.x = jaw.x + (talking ? 0.12 + Math.abs(Math.sin(time * 0.014)) * 0.08 : 0);
       }
     } else if (genericRig?.hasMouth) {
       animateGenericRig(time, false);
+    } else if (vrmIdleBones?.jaw) {
+      const jaw = vrmIdleBones.jaw;
+      jaw.node.rotation.x = jaw.x + (talking ? 0.12 + Math.abs(Math.sin(time * 0.014)) * 0.08 : 0);
     }
   }
   halo.rotation.z += 0.0008;
