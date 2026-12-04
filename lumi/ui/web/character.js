@@ -59,154 +59,13 @@ let avatar = null;
 let vrm = null;
 let talking = false;
 let emotion = "neutral";
-let blinkTimer = 0;
-let blinkValue = 0;
 let lastFrameTime = 0;
 let frameInterval = 1000 / 30;
 let performanceProfile = "balanced";
-let parts = null;
 let mixer = null;
 let vrmIdleBones = null;
 let genericRig = null;
 let avatarIsImported = false;
-
-function mat(color, roughness = 0.82) {
-  return new THREE.MeshStandardMaterial({ color, roughness, metalness: 0.02 });
-}
-
-function cube(parent, name, color, position, size, options = {}) {
-  const mesh = new THREE.Mesh(
-    new THREE.BoxGeometry(size[0], size[1], size[2]),
-    mat(color, options.roughness ?? 0.82)
-  );
-  mesh.name = name;
-  mesh.position.set(...position);
-  if (options.rotation) mesh.rotation.set(...options.rotation);
-  parent.add(mesh);
-  return mesh;
-}
-
-function createPrototype() {
-  const root = new THREE.Group();
-  root.name = "LumiMinimalHumanoid";
-
-  const colors = {
-    body: "#dce3df",
-    bodyShade: "#b9c6c0",
-    skin: "#e7c2ad",
-    skinShade: "#d3a58f",
-    hair: "#343b38",
-    eye: "#35413d",
-    white: "#fffdf8",
-    mouth: "#925e5a",
-    accent: "#6f978a",
-    shoes: "#343c3a"
-  };
-
-  function ellipsoid(parent, name, color, position, scale) {
-    const mesh = new THREE.Mesh(
-      new THREE.SphereGeometry(1, 14, 10),
-      mat(color, 0.88)
-    );
-    mesh.name = name;
-    mesh.position.set(...position);
-    mesh.scale.set(...scale);
-    parent.add(mesh);
-    return mesh;
-  }
-
-  // Simple articulated legs and feet.
-  const legLeft = new THREE.Group();
-  legLeft.position.set(-0.205, 0.78, 0);
-  root.add(legLeft);
-  cube(legLeft, "left-leg", colors.body, [0, -0.30, 0], [0.27, 0.62, 0.29]);
-  ellipsoid(legLeft, "left-knee", colors.body, [0, -0.02, 0.015], [0.145, 0.15, 0.15]);
-  cube(legLeft, "left-foot", colors.shoes, [0, -0.68, 0.07], [0.34, 0.17, 0.45]);
-
-  const legRight = new THREE.Group();
-  legRight.position.set(0.205, 0.78, 0);
-  root.add(legRight);
-  cube(legRight, "right-leg", colors.body, [0, -0.30, 0], [0.27, 0.62, 0.29]);
-  ellipsoid(legRight, "right-knee", colors.body, [0, -0.02, 0.015], [0.145, 0.15, 0.15]);
-  cube(legRight, "right-foot", colors.shoes, [0, -0.68, 0.07], [0.34, 0.17, 0.45]);
-
-  // Plain geometric torso: deliberately a base model, not a detailed outfit.
-  cube(root, "torso", colors.body, [0, 1.30, 0], [0.82, 0.86, 0.43]);
-  cube(root, "waist", colors.bodyShade, [0, 0.84, 0], [0.56, 0.24, 0.35]);
-  cube(root, "chest-accent", colors.accent, [0, 1.40, 0.222], [0.12, 0.18, 0.025]);
-  cube(root, "neck", colors.skin, [0, 1.82, 0], [0.22, 0.22, 0.23]);
-
-  // Independent arm pivots keep gestures inexpensive and easy to animate.
-  const armLeft = new THREE.Group();
-  armLeft.position.set(-0.49, 1.57, 0);
-  root.add(armLeft);
-  ellipsoid(armLeft, "left-shoulder", colors.body, [0, -0.04, 0], [0.17, 0.17, 0.17]);
-  cube(armLeft, "left-upper-arm", colors.body, [-0.015, -0.28, 0], [0.23, 0.52, 0.25]);
-  ellipsoid(armLeft, "left-elbow", colors.bodyShade, [-0.015, -0.53, 0], [0.12, 0.12, 0.13]);
-  cube(armLeft, "left-forearm", colors.body, [-0.015, -0.72, 0], [0.20, 0.38, 0.22]);
-  ellipsoid(armLeft, "left-hand", colors.skin, [-0.015, -0.96, 0.02], [0.12, 0.15, 0.12]);
-
-  const armRight = new THREE.Group();
-  armRight.position.set(0.49, 1.57, 0);
-  root.add(armRight);
-  ellipsoid(armRight, "right-shoulder", colors.body, [0, -0.04, 0], [0.17, 0.17, 0.17]);
-  cube(armRight, "right-upper-arm", colors.body, [0.015, -0.28, 0], [0.23, 0.52, 0.25]);
-  ellipsoid(armRight, "right-elbow", colors.bodyShade, [0.015, -0.53, 0], [0.12, 0.12, 0.13]);
-  cube(armRight, "right-forearm", colors.body, [0.015, -0.72, 0], [0.20, 0.38, 0.22]);
-  ellipsoid(armRight, "right-hand", colors.skin, [0.015, -0.96, 0.02], [0.12, 0.15, 0.12]);
-
-  // Rounded head with visible, independently animated facial features.
-  const head = new THREE.Group();
-  head.position.set(0, 2.22, 0.015);
-  root.add(head);
-  ellipsoid(head, "face", colors.skin, [0, 0, 0], [0.43, 0.49, 0.37]);
-  ellipsoid(head, "hair-cap", colors.hair, [0, 0.31, -0.045], [0.44, 0.25, 0.37]);
-  cube(head, "hair-fringe", colors.hair, [0, 0.225, 0.292], [0.57, 0.12, 0.12]);
-  ellipsoid(head, "left-ear", colors.skinShade, [-0.415, -0.02, 0], [0.085, 0.13, 0.09]);
-  ellipsoid(head, "right-ear", colors.skinShade, [0.415, -0.02, 0], [0.085, 0.13, 0.09]);
-
-  const eyes = [];
-  const brows = [];
-  for (const x of [-0.165, 0.165]) {
-    ellipsoid(head, "eye-white", colors.white, [x, 0.045, 0.323], [0.082, 0.105, 0.045]);
-    const eye = ellipsoid(head, "eye", colors.eye, [x, 0.035, 0.361], [0.039, 0.069, 0.025]);
-    ellipsoid(head, "eye-shine", "#ffffff", [x - 0.012, 0.063, 0.382], [0.013, 0.018, 0.009]);
-    const brow = cube(
-      head, "eyebrow", colors.hair, [x, 0.185, 0.337], [0.13, 0.026, 0.025]
-    );
-    eye.userData.baseScaleY = eye.scale.y;
-    eyes.push(eye);
-    brows.push(brow);
-  }
-  ellipsoid(head, "nose", colors.skinShade, [0, -0.075, 0.36], [0.045, 0.072, 0.045]);
-  const mouth = ellipsoid(
-    head, "mouth", colors.mouth, [0, -0.225, 0.328], [0.105, 0.025, 0.026]
-  );
-
-  parts = {
-    head, eyes, brows, mouth, armLeft, armRight,
-    mouthBase: 0.025, mouthRestScale: 1
-  };
-  return root;
-}
-function applyEmotion(value) {
-  if (!parts) return;
-  const moods = {
-    neutral: { mouth: 0.025, width: 0.12, tilt: 0, brow: 0 },
-    happy: { mouth: 0.055, width: 0.15, tilt: -0.045, brow: -0.02 },
-    sad: { mouth: 0.018, width: 0.10, tilt: 0.035, brow: 0.045 },
-    angry: { mouth: 0.018, width: 0.12, tilt: 0, brow: -0.06 },
-    surprised: { mouth: 0.075, width: 0.065, tilt: 0, brow: -0.09 },
-    thinking: { mouth: 0.02, width: 0.075, tilt: 0.07, brow: 0.025 }
-  };
-  const mood = moods[value] || moods.neutral;
-  parts.mouthRestScale = mood.mouth / parts.mouthBase;
-  parts.mouth.scale.y = parts.mouthRestScale;
-  parts.mouth.scale.x = mood.width / 0.12;
-  parts.head.rotation.z = mood.tilt;
-  parts.brows[0].rotation.z = mood.brow;
-  parts.brows[1].rotation.z = -mood.brow;
-}
 
 function setPerformanceProfile(value) {
   const profiles = {
@@ -364,10 +223,9 @@ function animateGenericRig(time, animateBody = true) {
 }
 
 function createAvatar() {
-  avatar = createPrototype();
-  scene.add(avatar);
-  label.textContent = "LUMI · MINIMAL HUMAN";
-  applyEmotion(emotion);
+  avatar = null;
+  label.textContent = "NENHUM MODELO 3D";
+  if (motionLabel) motionLabel.textContent = "IMPORTE UM MODELO PARA COMEÇAR";
 }
 
 function disposeObject(root) {
@@ -488,7 +346,6 @@ async function loadModel(url, displayName = "Modelo 3D") {
     vrmIdleBones = newVrm ? captureVrmIdleBones(newVrm) : null;
     genericRig = captureGenericRig(root);
     avatarIsImported = true;
-    parts = null;
     mixer = null;
     scene.add(avatar);
 
@@ -535,18 +392,15 @@ async function loadVRM(url) {
 
 function resetAvatar() {
   releaseAvatar(avatar, vrm);
+  avatar = null;
   vrm = null;
   vrmIdleBones = null;
   genericRig = null;
   avatarIsImported = false;
   mixer = null;
-  parts = null;
-  avatar = createPrototype();
-  if (motionLabel) motionLabel.textContent = "ANIMAÇÃO AUTOMÁTICA · BOCA";
-  scene.add(avatar);
   errorBox.hidden = true;
-  label.textContent = "LUMI · MINIMAL HUMAN";
-  applyEmotion(emotion);
+  label.textContent = "NENHUM MODELO 3D";
+  if (motionLabel) motionLabel.textContent = "IMPORTE UM MODELO PARA COMEÇAR";
 }
 
 function setEmotion(value) {
@@ -560,8 +414,6 @@ function setEmotion(value) {
     if (map[emotion]) {
       try { vrm.expressionManager.setValue(map[emotion], 0.8); } catch (_) {}
     }
-  } else {
-    applyEmotion(emotion);
   }
 }
 
@@ -585,34 +437,11 @@ function animate(time) {
   lastFrameTime = time;
 
   if (avatar && !vrm) {
-    const idleBob = avatarIsImported ? 0.018 : 0.028;
-    const idleTurn = avatarIsImported ? 0.055 : 0.07;
+    const idleBob = 0.018;
+    const idleTurn = 0.055;
     avatar.position.y = Math.sin(time * 0.0017) * idleBob;
     avatar.rotation.y = Math.sin(time * 0.00062) * idleTurn;
-    avatar.rotation.z = Math.sin(time * 0.0009) * (avatarIsImported ? 0.004 : 0.009);
-    if (parts) {
-      parts.head.rotation.x = Math.sin(time * 0.00115) * 0.027;
-      parts.head.rotation.y = Math.sin(time * 0.0007) * 0.045;
-      parts.armLeft.rotation.z = -0.075 + Math.sin(time * 0.0015 + 0.5) * 0.045;
-      parts.armRight.rotation.z = 0.075 + Math.sin(time * 0.0015 + 1.4) * 0.045;
-      if (talking) {
-        parts.armRight.rotation.z += Math.sin(time * 0.005) * 0.10;
-      }
-      const mouthTarget = talking
-        ? 1.0 + Math.abs(Math.sin(time * 0.017)) * 1.4
-        : (parts.mouthRestScale || 1);
-      parts.mouth.scale.y += (mouthTarget - parts.mouth.scale.y) * 0.24;
-      blinkTimer += delta;
-      if (blinkTimer > 3.4 + Math.random() * 2.6) {
-        blinkValue = 0.12;
-        blinkTimer = 0;
-      }
-      blinkValue = Math.max(0, blinkValue - delta * 5.5);
-      const eyeScale = Math.max(0.08, 1 - blinkValue * 7.5);
-      for (const eye of parts.eyes) {
-        eye.scale.y = (eye.userData.baseScaleY || 0.069) * eyeScale;
-      }
-    }
+    avatar.rotation.z = Math.sin(time * 0.0009) * 0.004;
   }
 
   if (mixer) mixer.update(delta);
