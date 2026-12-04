@@ -57,7 +57,7 @@ def test_lip_sync_text_is_passed_safely_to_javascript():
     view = FakeWebView()
     CharacterController(view).set_lip_sync_text('Olá, "Lumi"!')
     assert "setLipSyncText(" in view.fake_page.scripts[-1]
-    assert r'\\"Lumi\\"' in view.fake_page.scripts[-1]
+    assert r'\"Lumi\"' in view.fake_page.scripts[-1]
 
 
 def test_lip_sync_progress_is_clamped():
