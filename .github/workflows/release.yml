@@ -12,7 +12,7 @@ on:
       tag:
         description: "Tag da versão (exemplo: v1.0.0)"
         required: true
-        default: "v1.0.5"
+        default: "v1.1.0"
         type: string
 
 permissions:
@@ -131,6 +131,10 @@ jobs:
           if (!(Test-Path "$env:PACKAGE_FILE")) {
             throw "Windows release archive was not created."
           }
+          $sizeBytes = (Get-Item "$env:PACKAGE_FILE").Length
+          if ($sizeBytes -gt 350000000) {
+            throw "Portable package exceeds the 350 MB limit ($sizeBytes bytes)."
+          }
 
       - name: Verify and package Linux build
         if: matrix.platform == 'linux'
@@ -158,6 +162,11 @@ jobs:
           chmod +x dist/Lumi/Lumi dist/Lumi/INICIAR_LUMI.sh
           tar -C dist -czf "$PACKAGE_FILE" Lumi
           test -s "$PACKAGE_FILE"
+          size_bytes="$(stat -c '%s' "$PACKAGE_FILE")"
+          if [ "$size_bytes" -gt 350000000 ]; then
+            echo "Portable package exceeds the 350 MB limit ($size_bytes bytes)."
+            exit 1
+          fi
 
       - name: Upload portable package
         uses: actions/upload-artifact@v7
@@ -198,7 +207,7 @@ jobs:
           set -euo pipefail
           TAG="$RELEASE_TAG"
           if [ -z "$TAG" ]; then
-            TAG="v1.0.5"
+            TAG="v1.1.0"
           fi
           if [ "$TAG" = "main" ]; then
             echo "Informe uma tag de versão válida, como v1.0.0."
