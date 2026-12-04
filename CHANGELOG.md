@@ -1,5 +1,9 @@
 # Histórico de alterações
 
+## 1.3.1
+- Sincronização labial por visemas sincronizados com o tempo real do áudio, para VRM e morph targets compatíveis.
+- Ajustes no controle da boca ao iniciar, interromper e concluir a reprodução de voz.
+
 ## 1.3.0
 - Adicionada sincronização labial orientada pelo texto: vogais são convertidas em visemas (A, E, I, O, U) e acompanhadas pela posição real do áudio reproduzido.
 - Suporte a expressões VRM padrão (aa, ee, ih, oh, ou) e morph targets equivalentes em modelos GLB/FBX com rosto articulado.
