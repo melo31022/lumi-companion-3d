@@ -404,6 +404,7 @@ class MainWindow(QMainWindow):
         self._pending_spoken_result = None
         self.media_player.stop()
         self.character_view.set_talking(False)
+        self.character_view.set_behavior_state("thinking")
         self.message_input.clear()
 
         if text.startswith("/remember "):
@@ -448,6 +449,7 @@ class MainWindow(QMainWindow):
     def _display_response(self, result: dict[str, str]) -> None:
         self._append_message("assistant", result["message"])
         self.character_view.set_emotion(result.get("emotion", "neutral"))
+        self.character_view.set_behavior_state("idle")
         self.status_label.setText("Pronta para conversar")
         self.avatar_state.setText("●  ONLINE")
 
@@ -457,6 +459,7 @@ class MainWindow(QMainWindow):
             f"Não consegui responder agora: {error}\nConfira a API Key, o modelo e sua conexão."
         )
         self.character_view.set_emotion("sad")
+        self.character_view.set_behavior_state("idle")
         self.status_label.setText("Não foi possível concluir")
         self.avatar_state.setText("●  ERROR")
 
@@ -509,6 +512,7 @@ class MainWindow(QMainWindow):
         self.media_player.setSource(QUrl.fromLocalFile(str(self._audio_path)))
         self.media_player.play()
         self.character_view.set_talking(True)
+        self.character_view.set_behavior_state("speaking")
         self.status_label.setText("Falando...")
         self.avatar_state.setText("●  SPEAKING")
 
@@ -547,6 +551,7 @@ class MainWindow(QMainWindow):
     def _audio_state_changed(self, state) -> None:
         if state == QMediaPlayer.PlaybackState.StoppedState:
             self.character_view.set_talking(False)
+            self.character_view.set_behavior_state("idle")
             self.avatar_state.setText("●  ONLINE")
             if self.status_label.text() == "Falando...":
                 self.status_label.setText("Pronta para conversar")
