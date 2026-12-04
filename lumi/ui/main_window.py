@@ -57,42 +57,108 @@ class MainWindow(QMainWindow):
         self._fade_started = False
 
         central = QWidget()
-        page = QVBoxLayout(central)
-        page.setContentsMargins(22, 18, 22, 22)
+        central.setObjectName("AppRoot")
+        root_layout = QHBoxLayout(central)
+        root_layout.setContentsMargins(0, 0, 0, 0)
+        root_layout.setSpacing(0)
+
+        # MetroList-inspired navigation rail: compact, dark and Material 3-like.
+        self.sidebar = QFrame()
+        self.sidebar.setObjectName("Sidebar")
+        self.sidebar.setFixedWidth(188)
+        sidebar_layout = QVBoxLayout(self.sidebar)
+        sidebar_layout.setContentsMargins(14, 22, 14, 18)
+        sidebar_layout.setSpacing(10)
+
+        brand_row = QHBoxLayout()
+        brand_mark = QLabel("L")
+        brand_mark.setObjectName("BrandMark")
+        brand_copy = QVBoxLayout()
+        brand_copy.setSpacing(0)
+        brand_name = QLabel("LUMI")
+        brand_name.setObjectName("Brand")
+        brand_caption = QLabel("COMPANION SPACE")
+        brand_caption.setObjectName("Eyebrow")
+        brand_copy.addWidget(brand_name)
+        brand_copy.addWidget(brand_caption)
+        brand_row.addWidget(brand_mark)
+        brand_row.addLayout(brand_copy, 1)
+        sidebar_layout.addLayout(brand_row)
+        sidebar_layout.addSpacing(26)
+
+        navigation_label = QLabel("ESPAÇO")
+        navigation_label.setObjectName("NavigationLabel")
+        sidebar_layout.addWidget(navigation_label)
+
+        self.nav_home = QPushButton("⌂   Início")
+        self.nav_chat = QPushButton("◷   Conversa")
+        self.nav_character = QPushButton("◇   Personagem")
+        self._nav_buttons = {
+            "home": self.nav_home,
+            "chat": self.nav_chat,
+            "character": self.nav_character,
+        }
+        for key, button in self._nav_buttons.items():
+            button.setObjectName("NavButton")
+            button.setCursor(Qt.CursorShape.PointingHandCursor)
+            sidebar_layout.addWidget(button)
+        self.nav_home.clicked.connect(lambda: self._show_content_mode("home"))
+        self.nav_chat.clicked.connect(lambda: self._show_content_mode("chat"))
+        self.nav_character.clicked.connect(lambda: self._show_content_mode("character"))
+        sidebar_layout.addStretch(1)
+
+        sidebar_divider = QFrame()
+        sidebar_divider.setObjectName("SidebarDivider")
+        sidebar_divider.setFixedHeight(1)
+        sidebar_layout.addWidget(sidebar_divider)
+
+        self.settings_button = QPushButton("⚙   Configurações")
+        self.settings_button.setObjectName("SidebarSettings")
+        self.settings_button.clicked.connect(self._open_settings)
+        sidebar_layout.addWidget(self.settings_button)
+        sidebar_layout.addSpacing(4)
+        sidebar_version = QLabel("LUMI · DESKTOP")
+        sidebar_version.setObjectName("SidebarVersion")
+        sidebar_layout.addWidget(sidebar_version)
+
+        root_layout.addWidget(self.sidebar)
+
+        workspace = QWidget()
+        workspace.setObjectName("Workspace")
+        page = QVBoxLayout(workspace)
+        page.setContentsMargins(22, 18, 22, 20)
         page.setSpacing(16)
 
         topbar = QHBoxLayout()
         topbar.setSpacing(12)
-        brand = QLabel("LUMI")
-        brand.setObjectName("Brand")
-        descriptor = QLabel("YOUR LITTLE CORNER OF THE INTERNET")
-        descriptor.setObjectName("Eyebrow")
-        topbar.addWidget(brand)
-        topbar.addWidget(descriptor)
-        topbar.addStretch(1)
+        page_titles = QVBoxLayout()
+        page_titles.setSpacing(3)
+        self.workspace_title = QLabel("Seu espaço")
+        self.workspace_title.setObjectName("WorkspaceTitle")
+        self.workspace_subtitle = QLabel("Converse, acompanhe a Lumi e personalize sua experiência.")
+        self.workspace_subtitle.setObjectName("Subtitle")
+        page_titles.addWidget(self.workspace_title)
+        page_titles.addWidget(self.workspace_subtitle)
+        topbar.addLayout(page_titles, 1)
         self.fullscreen_button = QPushButton("Tela cheia")
         self.fullscreen_button.setObjectName("GhostButton")
         self.fullscreen_button.clicked.connect(self._toggle_fullscreen)
         topbar.addWidget(self.fullscreen_button)
-        self.settings_button = QPushButton("⚙  Configurações")
-        self.settings_button.setObjectName("GhostButton")
-        self.settings_button.clicked.connect(self._open_settings)
-        topbar.addWidget(self.settings_button)
         page.addLayout(topbar)
 
         self.content_splitter = QSplitter(Qt.Orientation.Horizontal)
         self.content_splitter.setChildrenCollapsible(False)
-        self.content_splitter.setHandleWidth(8)
+        self.content_splitter.setHandleWidth(6)
 
         self.character_panel = QFrame()
         self.character_panel.setObjectName("AvatarPanel")
         character_layout = QVBoxLayout(self.character_panel)
-        character_layout.setContentsMargins(16, 16, 16, 14)
-        character_layout.setSpacing(10)
+        character_layout.setContentsMargins(18, 18, 18, 16)
+        character_layout.setSpacing(12)
 
         avatar_header = QHBoxLayout()
         avatar_titles = QVBoxLayout()
-        avatar_kicker = QLabel("YOUR COMPANION")
+        avatar_kicker = QLabel("ESPAÇO 3D")
         avatar_kicker.setObjectName("Eyebrow")
         avatar_name = QLabel("Lumi")
         avatar_name.setObjectName("Title")
@@ -133,7 +199,7 @@ class MainWindow(QMainWindow):
         self.chat_panel = QFrame()
         self.chat_panel.setObjectName("Panel")
         chat_layout = QVBoxLayout(self.chat_panel)
-        chat_layout.setContentsMargins(18, 18, 18, 16)
+        chat_layout.setContentsMargins(20, 18, 20, 16)
         chat_layout.setSpacing(14)
 
         chat_header = QHBoxLayout()
@@ -162,7 +228,7 @@ class MainWindow(QMainWindow):
         composer = QHBoxLayout()
         composer.setSpacing(10)
         self.message_input = QLineEdit()
-        self.message_input.setMinimumHeight(46)
+        self.message_input.setMinimumHeight(48)
         self.message_input.setPlaceholderText("Escreva uma mensagem para a Lumi...")
         self.message_input.returnPressed.connect(self._send_message)
         self.send_button = QPushButton("Enviar  ➤")
@@ -180,9 +246,13 @@ class MainWindow(QMainWindow):
         self.content_splitter.addWidget(self.chat_panel)
         self.content_splitter.setStretchFactor(0, 5)
         self.content_splitter.setStretchFactor(1, 6)
-        self.content_splitter.setSizes([560, 620])
+        self.content_splitter.setSizes([500, 560])
         page.addWidget(self.content_splitter, 1)
+
+        root_layout.addWidget(workspace, 1)
         self.setCentralWidget(central)
+        self._show_content_mode("home")
+
         self._update_responsive_layout()
         self._apply_display_settings()
 
@@ -215,11 +285,45 @@ class MainWindow(QMainWindow):
     def _update_responsive_layout(self) -> None:
         if not hasattr(self, "content_splitter"):
             return
-        compact = self.width() < 920
+        compact = self.width() < 1050
+        collapsed_sidebar = self.width() < 860
+        self.sidebar.setFixedWidth(76 if collapsed_sidebar else 188)
+        self.nav_home.setText("⌂" if collapsed_sidebar else "⌂   Início")
+        self.nav_chat.setText("◷" if collapsed_sidebar else "◷   Conversa")
+        self.nav_character.setText("◇" if collapsed_sidebar else "◇   Personagem")
+        self.settings_button.setText("⚙" if collapsed_sidebar else "⚙   Configurações")
         orientation = Qt.Orientation.Vertical if compact else Qt.Orientation.Horizontal
         if self.content_splitter.orientation() != orientation:
             self.content_splitter.setOrientation(orientation)
-            self.content_splitter.setSizes([390, 470] if compact else [560, 620])
+            self.content_splitter.setSizes([390, 470] if compact else [500, 560])
+
+    def _show_content_mode(self, mode: str) -> None:
+        """Switch between the combined home view and focused chat/character views."""
+        selected = mode if mode in {"home", "chat", "character"} else "home"
+        self.character_panel.setVisible(selected != "chat")
+        self.chat_panel.setVisible(selected != "character")
+        self._content_mode = selected
+
+        titles = {
+            "home": ("Seu espaço", "Converse, acompanhe a Lumi e personalize sua experiência."),
+            "chat": ("Conversa", "Seu histórico e suas mensagens com a Lumi."),
+            "character": ("Personagem 3D", "Importe e acompanhe seu próprio modelo 3D."),
+        }
+        self.workspace_title.setText(titles[selected][0])
+        self.workspace_subtitle.setText(titles[selected][1])
+        for key, button in self._nav_buttons.items():
+            active = key == selected
+            button.setProperty("active", active)
+            button.style().unpolish(button)
+            button.style().polish(button)
+            button.update()
+
+        if selected == "home":
+            self.content_splitter.setSizes([500, 560])
+        elif selected == "chat":
+            self.content_splitter.setSizes([0, 1000])
+        else:
+            self.content_splitter.setSizes([1000, 0])
 
     def _apply_display_settings(self) -> None:
         settings = self.settings_store.load()
@@ -260,18 +364,18 @@ class MainWindow(QMainWindow):
         if role == "user":
             html = (
                 "<table width='100%' cellspacing='0' cellpadding='0'><tr><td align='right'>"
-                "<table cellspacing='0' cellpadding='11' style='background-color:#263a38; "
+                "<table cellspacing='0' cellpadding='11' style='background-color:#373044; "
                 "border-radius:13px;'><tr><td>"
-                f"<span style='color:#b9d3ca;font-size:9pt;font-weight:600'>VOCÊ</span><br>"
+                f"<span style='color:#d8c8ff;font-size:9pt;font-weight:600'>VOCÊ</span><br>"
                 f"<span style='color:#f4f7f5'>{safe}</span>"
                 "</td></tr></table></td></tr></table><br>"
             )
         else:
             html = (
                 "<table width='100%' cellspacing='0' cellpadding='0'><tr><td align='left'>"
-                "<table cellspacing='0' cellpadding='11' style='background-color:#202b2d; "
+                "<table cellspacing='0' cellpadding='11' style='background-color:#24232d; "
                 "border-radius:13px;'><tr><td>"
-                "<span style='color:#91b5a9;font-size:9pt;font-weight:600'>LUMI</span><br>"
+                "<span style='color:#c4b1ff;font-size:9pt;font-weight:600'>LUMI</span><br>"
                 f"<span style='color:#edf2ef'>{safe}</span>"
                 "</td></tr></table></td></tr></table><br>"
             )
@@ -494,7 +598,7 @@ class MainWindow(QMainWindow):
                 self.avatar_state.setText("●  ONLINE")
             else:
                 self.character_view.reset_model()
-                self.status_label.setText("Personagem padrão selecionado")
+                self.status_label.setText("Nenhum modelo 3D carregado")
                 self.avatar_state.setText("●  ONLINE")
 
     def _clear_history(self) -> None:
