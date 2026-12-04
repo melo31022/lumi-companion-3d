@@ -3,7 +3,7 @@ from __future__ import annotations
 from html import escape
 from pathlib import Path
 
-from PySide6.QtCore import QUrl
+from PySide6.QtCore import QUrl, Qt
 from PySide6.QtMultimedia import QAudioOutput, QMediaPlayer
 from PySide6.QtWidgets import (
     QFrame,
@@ -15,6 +15,7 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QPushButton,
     QSizePolicy,
+    QSplitter,
     QTextBrowser,
     QVBoxLayout,
     QWidget,
@@ -35,7 +36,7 @@ class MainWindow(QMainWindow):
         super().__init__()
         self.setWindowTitle("Lumi · Companheira virtual")
         self.resize(1280, 820)
-        self.setMinimumSize(980, 680)
+        self.setMinimumSize(640, 560)
 
         self.settings_store = SettingsStore()
         self.memory = MemoryStore()
@@ -68,8 +69,9 @@ class MainWindow(QMainWindow):
         topbar.addWidget(self.settings_button)
         page.addLayout(topbar)
 
-        content = QHBoxLayout()
-        content.setSpacing(16)
+        self.content_splitter = QSplitter(Qt.Orientation.Horizontal)
+        self.content_splitter.setChildrenCollapsible(False)
+        self.content_splitter.setHandleWidth(8)
 
         self.character_panel = QFrame()
         self.character_panel.setObjectName("AvatarPanel")
@@ -93,7 +95,7 @@ class MainWindow(QMainWindow):
         character_layout.addLayout(avatar_header)
 
         self.character_view = CharacterView()
-        self.character_view.setMinimumWidth(340)
+        self.character_view.setMinimumWidth(0)
         self.character_view.setSizePolicy(
             QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding
         )
@@ -160,10 +162,14 @@ class MainWindow(QMainWindow):
         hint.setObjectName("Hint")
         chat_layout.addWidget(hint)
 
-        content.addWidget(self.character_panel, 5)
-        content.addWidget(self.chat_panel, 6)
-        page.addLayout(content, 1)
+        self.content_splitter.addWidget(self.character_panel)
+        self.content_splitter.addWidget(self.chat_panel)
+        self.content_splitter.setStretchFactor(0, 5)
+        self.content_splitter.setStretchFactor(1, 6)
+        self.content_splitter.setSizes([560, 620])
+        page.addWidget(self.content_splitter, 1)
         self.setCentralWidget(central)
+        self._update_responsive_layout()
 
         self._restore_transcript()
         if not self.memory.recent_transcript(limit=1):
@@ -171,6 +177,19 @@ class MainWindow(QMainWindow):
                 "assistant",
                 "Oi! Eu sou a Lumi. Pode puxar assunto, contar como foi seu dia ou pedir ajuda com alguma coisa."
             )
+
+    def resizeEvent(self, event) -> None:
+        super().resizeEvent(event)
+        self._update_responsive_layout()
+
+    def _update_responsive_layout(self) -> None:
+        if not hasattr(self, "content_splitter"):
+            return
+        compact = self.width() < 920
+        orientation = Qt.Orientation.Vertical if compact else Qt.Orientation.Horizontal
+        if self.content_splitter.orientation() != orientation:
+            self.content_splitter.setOrientation(orientation)
+            self.content_splitter.setSizes([390, 470] if compact else [560, 620])
 
     def _append_message(self, role: str, content: str) -> None:
         safe = escape(content).replace("\n", "<br>")
