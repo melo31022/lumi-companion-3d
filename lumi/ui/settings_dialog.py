@@ -266,6 +266,7 @@ class SettingsDialog(QDialog):
         self.cartesia_gender.addItem("Todas as vozes", "")
         self.cartesia_gender.addItem("Vozes femininas", "feminine")
         self.cartesia_gender.addItem("Vozes masculinas", "masculine")
+        self.cartesia_gender.addItem("Vozes neutras", "gender_neutral")
         self.cartesia_voice_status = QLabel("Catálogo pt-BR carregado sob demanda.")
         self.cartesia_voice_status.setObjectName("Subtitle")
         self.cartesia_load_button = QPushButton("Buscar vozes")
