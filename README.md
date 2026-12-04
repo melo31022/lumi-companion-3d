@@ -2,7 +2,7 @@
 
 ![CI](https://github.com/melo31022/lumi-companion-3d/actions/workflows/ci.yml/badge.svg?branch=main)
 ![Python](https://img.shields.io/badge/Python-3.11.9%2B-3776AB?logo=python&logoColor=white)
-![Versão](https://img.shields.io/badge/vers%C3%A3o-1.3.0-8d78c7)
+![Versão](https://img.shields.io/badge/vers%C3%A3o-1.3.1-8d78c7)
 ![License](https://img.shields.io/badge/licen%C3%A7a-MIT-6F978A)
 
 A **Lumi** é uma companheira virtual para desktop: conversa por texto, responde em voz e pode exibir um personagem 3D importado por você. A área 3D começa vazia, sem avatar de demonstração, e o contexto usado pela IA pode ser editado nas configurações.
