@@ -2,7 +2,7 @@
 
 ![CI](https://github.com/melo31022/lumi-companion-3d/actions/workflows/ci.yml/badge.svg?branch=main)
 ![Python](https://img.shields.io/badge/Python-3.11.9%2B-3776AB?logo=python&logoColor=white)
-![Versão](https://img.shields.io/badge/vers%C3%A3o-1.2.0-8d78c7)
+![Versão](https://img.shields.io/badge/vers%C3%A3o-1.3.0-8d78c7)
 ![License](https://img.shields.io/badge/licen%C3%A7a-MIT-6F978A)
 
 A **Lumi** é uma companheira virtual para desktop: conversa por texto, responde em voz e pode exibir um personagem 3D importado por você. A área 3D começa vazia, sem avatar de demonstração, e o contexto usado pela IA pode ser editado nas configurações.
@@ -23,8 +23,13 @@ A **Lumi** é uma companheira virtual para desktop: conversa por texto, responde
 - Fish Audio e ElevenLabs como provedores online alternativos.
 - Seleção do alto-falante ou fone de ouvido que reproduz a voz, com atualização da lista de dispositivos e salvamento da escolha.
 - Sincronização de início do texto com a reprodução da voz: a resposta fica aguardando a síntese do áudio e aparece quando a reprodução começa.
-- Movimento procedural de cabeça, tronco e braços em rigs importados compatíveis; boca animada por morph targets ou osso de mandíbula quando disponíveis.
-- Indicador no visualizador mostrando se o modelo oferece animação de arquivo, rig automático e/ou boca articulada.
+- Movimento procedural ampliado para VRM: respiração, postura, cabeça, ombros, braços e pernas quando o rig oferece esses ossos.
+- Estados do personagem conectados à conversa: repouso, digitação/atenção, pensamento e fala.
+- Reprodução do primeiro clipe de animação incorporado em GLB/glTF/FBX e clipes compatíveis presentes em arquivos VRM.
+- Antialiasing e filtragem de texturas aprimorados, com perfis de renderização e resolução ajustável.
+- Diagnóstico ao vivo de modelo, estado da animação, WebGL e FPS.
+- Registros técnicos de carregamento e perda/restauração do contexto WebGL para investigar travamentos ou saltos do avatar.
+- Boca animada por morph targets ou osso de mandíbula quando disponíveis.
 - Português brasileiro, inglês, espanhol e seleção automática de idioma.
 
 ## Baixar
