@@ -23,6 +23,13 @@ class CharacterController:
             f"window.Lumi3D && window.Lumi3D.setTalking({str(bool(talking)).lower()});"
         )
 
+    def set_performance_profile(self, profile: str) -> None:
+        allowed = {"economy", "balanced", "quality"}
+        value = profile if profile in allowed else "balanced"
+        self.web_view.page().runJavaScript(
+            f"window.Lumi3D && window.Lumi3D.setPerformanceProfile({json.dumps(value)});"
+        )
+
     def load_model(self, path: Path) -> None:
         model_path = Path(path)
         if not model_path.is_file():
