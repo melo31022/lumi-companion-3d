@@ -24,10 +24,11 @@ class CharacterView(QWebEngineView):
         )
         settings.setAttribute(QWebEngineSettings.WebAttribute.WebGLEnabled, True)
 
-        self.setStyleSheet("border: 0; background: #171421;")
+        self.setStyleSheet("border: 0; background: #172123;")
         self.controller = CharacterController(self)
         self._page_loaded = False
         self._pending_model: Path | None = None
+        self._performance_profile = SettingsStore().load().get("performance_profile", "balanced")
         self.loadFinished.connect(self._on_page_loaded)
 
         page = Path(__file__).resolve().parent / "web" / "index.html"
@@ -36,7 +37,13 @@ class CharacterView(QWebEngineView):
     def _on_page_loaded(self, success: bool) -> None:
         self._page_loaded = bool(success)
         if success:
+            self.controller.set_performance_profile(self._performance_profile)
             self.load_custom_character()
+
+    def set_performance_profile(self, profile: str) -> None:
+        self._performance_profile = profile
+        if self._page_loaded:
+            self.controller.set_performance_profile(profile)
 
     def set_emotion(self, emotion: str) -> None:
         if self._page_loaded:
