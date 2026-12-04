@@ -13,8 +13,8 @@ const label = document.getElementById("model-label");
 const motionLabel = document.getElementById("model-motion");
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color("#172123");
-scene.fog = new THREE.Fog("#172123", 8, 18);
+scene.background = new THREE.Color("#17151d");
+scene.fog = new THREE.Fog("#17151d", 8, 18);
 
 const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 80);
 camera.position.set(0, 1.55, 6.15);
@@ -31,17 +31,17 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.12;
 
-scene.add(new THREE.HemisphereLight(0xf0eaff, 0x42354b, 2.1));
-const keyLight = new THREE.DirectionalLight(0xffe9df, 2.25);
+scene.add(new THREE.HemisphereLight(0xf4edff, 0x463a58, 2.1));
+const keyLight = new THREE.DirectionalLight(0xffefff, 2.25);
 keyLight.position.set(-3, 5, 5);
 scene.add(keyLight);
-const fillLight = new THREE.DirectionalLight(0x91b2a8, 0.85);
+const fillLight = new THREE.DirectionalLight(0xb9a4ef, 0.85);
 fillLight.position.set(3, 2, -2);
 scene.add(fillLight);
 
 const floor = new THREE.Mesh(
   new THREE.CircleGeometry(2.4, 32),
-  new THREE.MeshStandardMaterial({ color: "#1f2c2d", roughness: 1 })
+  new THREE.MeshStandardMaterial({ color: "#282331", roughness: 1 })
 );
 floor.rotation.x = -Math.PI / 2;
 floor.position.y = -0.035;
@@ -49,7 +49,7 @@ scene.add(floor);
 
 const halo = new THREE.Mesh(
   new THREE.TorusGeometry(1.05, 0.010, 4, 48),
-  new THREE.MeshBasicMaterial({ color: "#789f94", transparent: true, opacity: 0.24 })
+  new THREE.MeshBasicMaterial({ color: "#bda6ef", transparent: true, opacity: 0.24 })
 );
 halo.rotation.x = -Math.PI / 2;
 halo.position.y = 0.005;
