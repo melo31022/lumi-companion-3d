@@ -86,13 +86,16 @@ class MainWindow(QMainWindow):
         sidebar_layout.addLayout(brand_row)
         sidebar_layout.addSpacing(26)
 
-        navigation_label = QLabel("ESPAÇO")
-        navigation_label.setObjectName("NavigationLabel")
-        sidebar_layout.addWidget(navigation_label)
+        self.navigation_label = QLabel("ESPAÇO")
+        self.navigation_label.setObjectName("NavigationLabel")
+        sidebar_layout.addWidget(self.navigation_label)
 
         self.nav_home = QPushButton("⌂   Início")
         self.nav_chat = QPushButton("◷   Conversa")
         self.nav_character = QPushButton("◇   Personagem")
+        self.nav_home.setToolTip("Início")
+        self.nav_chat.setToolTip("Conversa")
+        self.nav_character.setToolTip("Personagem")
         self._nav_buttons = {
             "home": self.nav_home,
             "chat": self.nav_chat,
@@ -117,9 +120,9 @@ class MainWindow(QMainWindow):
         self.settings_button.clicked.connect(self._open_settings)
         sidebar_layout.addWidget(self.settings_button)
         sidebar_layout.addSpacing(4)
-        sidebar_version = QLabel("LUMI · DESKTOP")
-        sidebar_version.setObjectName("SidebarVersion")
-        sidebar_layout.addWidget(sidebar_version)
+        self.sidebar_version = QLabel("LUMI · DESKTOP")
+        self.sidebar_version.setObjectName("SidebarVersion")
+        sidebar_layout.addWidget(self.sidebar_version)
 
         root_layout.addWidget(self.sidebar)
 
@@ -288,6 +291,10 @@ class MainWindow(QMainWindow):
         compact = self.width() < 1050
         collapsed_sidebar = self.width() < 860
         self.sidebar.setFixedWidth(76 if collapsed_sidebar else 188)
+        self.brand_name.setVisible(not collapsed_sidebar)
+        self.brand_caption.setVisible(not collapsed_sidebar)
+        self.navigation_label.setVisible(not collapsed_sidebar)
+        self.sidebar_version.setVisible(not collapsed_sidebar)
         self.nav_home.setText("⌂" if collapsed_sidebar else "⌂   Início")
         self.nav_chat.setText("◷" if collapsed_sidebar else "◷   Conversa")
         self.nav_character.setText("◇" if collapsed_sidebar else "◇   Personagem")
