@@ -1,33 +1,32 @@
 * { box-sizing: border-box; }
 html, body {
   width: 100%; height: 100%; margin: 0; overflow: hidden;
-  color: #f4efff; font-family: "Segoe UI", sans-serif;
-  background:
-    radial-gradient(ellipse at 50% 35%, rgba(109, 89, 155, .30), transparent 48%),
-    linear-gradient(160deg, #211d31 0%, #171522 56%, #13121b 100%);
+  color: #e8efec; font-family: "Segoe UI", sans-serif;
+  background: radial-gradient(ellipse at 50% 34%, rgba(105, 145, 132, .16), transparent 52%),
+    linear-gradient(160deg, #1c2829 0%, #172123 58%, #131b1d 100%);
 }
 .scene-glow {
-  position: absolute; width: 70%; height: 70%; left: 15%; top: 8%;
+  position: absolute; width: 68%; height: 68%; left: 16%; top: 9%;
   border-radius: 50%; pointer-events: none;
-  background: radial-gradient(circle, rgba(183, 155, 221, .11), transparent 68%);
+  background: radial-gradient(circle, rgba(128, 169, 155, .10), transparent 68%);
 }
 #avatar-canvas { position: relative; z-index: 1; display: block; width: 100%; height: 100%; }
 #loading, #error {
   position: absolute; z-index: 5; left: 50%; top: 50%;
   transform: translate(-50%, -50%); text-align: center;
-  color: #c9bfdc; font-size: 12px; max-width: 80%;
+  color: #aebeb8; font-size: 12px; max-width: 80%;
 }
 .loader-dot {
   display: inline-block; width: 7px; height: 7px; margin-right: 8px;
-  border-radius: 50%; background: #c1a7ef; box-shadow: 0 0 14px #bca3e8;
+  border-radius: 50%; background: #82aa9e;
 }
-#error { color: #ffc4d0; }
+#error { color: #e7b8ad; }
 .scene-caption {
   position: absolute; left: 18px; bottom: 15px; z-index: 2;
   display: flex; align-items: center; gap: 8px;
-  padding: 7px 11px; border: 1px solid rgba(220, 205, 255, .12);
-  border-radius: 999px; background: rgba(19, 17, 28, .42);
-  backdrop-filter: blur(8px); color: #b7abc9;
-  font-size: 9px; letter-spacing: 1.7px;
+  padding: 7px 11px; border: 1px solid rgba(190, 218, 207, .12);
+  border-radius: 999px; background: rgba(21, 32, 33, .84);
+  color: #adbbb6; font-size: 9px; letter-spacing: 1.5px;
+  transition: background-color 160ms ease, border-color 160ms ease;
 }
-.caption-dot { width: 6px; height: 6px; border-radius: 50%; background: #bca3e8; }
+.caption-dot { width: 6px; height: 6px; border-radius: 50%; background: #82aa9e; }
