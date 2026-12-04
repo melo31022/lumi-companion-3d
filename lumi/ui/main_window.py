@@ -439,6 +439,8 @@ class MainWindow(QMainWindow):
                 "/game quiz — perguntas rápidas\n/game guess — adivinhe um número\n"
                 "/game stop — encerrar a atividade"
             )
+            self.character_view.set_behavior_state("idle")
+            self.status_label.setText("Atividades disponíveis")
             return
         if text == "/game stop":
             message = self.games.stop()
@@ -446,6 +448,8 @@ class MainWindow(QMainWindow):
             self._append_message("assistant", message)
             self.memory.add_message("user", text)
             self.memory.add_message("assistant", message)
+            self.character_view.set_behavior_state("idle")
+            self.status_label.setText("Atividade encerrada")
             return
         if text.startswith("/game "):
             game_name = text.split(maxsplit=1)[1].strip()
@@ -454,13 +458,8 @@ class MainWindow(QMainWindow):
             self._append_message("assistant", message)
             self.memory.add_message("user", text)
             self.memory.add_message("assistant", message)
-            return
-        if self.games.active:
-            self._append_message("user", text)
-            self.memory.add_message("user", text)
-            message = self.games.handle_input(text)
-            self._append_message("assistant", message)
-            self.memory.add_message("assistant", message)
+            self.character_view.set_behavior_state("idle")
+            self.status_label.setText("Atividade local")
             return
 
         if text.startswith("/remember "):
@@ -477,6 +476,16 @@ class MainWindow(QMainWindow):
             return
         if text == "/clear":
             self._clear_history()
+            self.character_view.set_behavior_state("idle")
+            return
+        if self.games.active:
+            self._append_message("user", text)
+            self.memory.add_message("user", text)
+            message = self.games.handle_input(text)
+            self._append_message("assistant", message)
+            self.memory.add_message("assistant", message)
+            self.character_view.set_behavior_state("idle")
+            self.status_label.setText("Atividade local")
             return
 
         self._append_message("user", text)
