@@ -234,6 +234,9 @@ class MainWindow(QMainWindow):
         self.message_input.setMinimumHeight(48)
         self.message_input.setPlaceholderText("Escreva uma mensagem para a Lumi...")
         self.message_input.returnPressed.connect(self._send_message)
+        self.message_input.textEdited.connect(
+            lambda value: self.character_view.set_behavior_state("listening" if value.strip() else "idle")
+        )
         self.send_button = QPushButton("Enviar  ➤")
         self.send_button.setObjectName("SendButton")
         self.send_button.clicked.connect(self._send_message)
