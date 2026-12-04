@@ -200,13 +200,13 @@ class CartesiaProvider(TTSProvider):
             )
         language = str(settings.get("language", "auto")).lower()
         if language == "auto" or language.startswith("pt"):
-            language = "pt"
+            language = "pt-BR"
         elif language.startswith("en"):
             language = "en"
         elif language.startswith("es"):
             language = "es"
         else:
-            language = "pt"
+            language = "pt-BR"
 
         payload = {
             "model_id": str(settings.get("cartesia_model", "sonic-3.6")).strip() or "sonic-3.6",
