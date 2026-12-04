@@ -16,6 +16,10 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "voice_style": "natural",
     "tts_provider": "piper",
     "piper_voice_id": "pt_BR-faber-medium",
+    "cartesia_voice_id": "",
+    "cartesia_model": "sonic-3.6",
+    "performance_profile": "balanced",
+    "ui_animations": True,
     "custom_context": "",
     "display_mode": "windowed",
     "window_resolution": "1280x820",
@@ -72,7 +76,7 @@ class SettingsStore:
 
     def save_secrets(self, secrets: dict[str, str]) -> None:
         current = self.load_secrets()
-        for key in ("GROQ_API_KEY", "FISH_AUDIO_API_KEY", "ELEVENLABS_API_KEY"):
+        for key in ("GROQ_API_KEY", "FISH_AUDIO_API_KEY", "ELEVENLABS_API_KEY", "CARTESIA_API_KEY"):
             if key in secrets:
                 value = secrets[key].strip()
                 if value:
