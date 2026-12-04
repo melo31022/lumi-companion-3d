@@ -30,6 +30,17 @@ class CharacterController:
             f"window.Lumi3D && window.Lumi3D.setBehaviorState({json.dumps(value)});"
         )
 
+    def set_lip_sync_text(self, text: str) -> None:
+        self.web_view.page().runJavaScript(
+            f"window.Lumi3D && window.Lumi3D.setLipSyncText({json.dumps(str(text))});"
+        )
+
+    def set_lip_sync_progress(self, progress: float) -> None:
+        value = max(0.0, min(1.0, float(progress)))
+        self.web_view.page().runJavaScript(
+            f"window.Lumi3D && window.Lumi3D.setLipSyncProgress({value:.6f});"
+        )
+
     def set_performance_profile(self, profile: str) -> None:
         allowed = {"economy", "balanced", "quality"}
         value = profile if profile in allowed else "balanced"
