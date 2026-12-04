@@ -12,7 +12,7 @@ on:
       tag:
         description: "Tag da versão (exemplo: v1.0.0)"
         required: true
-        default: "v1.0.4"
+        default: "v1.0.5"
         type: string
 
 permissions:
@@ -198,7 +198,7 @@ jobs:
           set -euo pipefail
           TAG="$RELEASE_TAG"
           if [ -z "$TAG" ]; then
-            TAG="v1.0.4"
+            TAG="v1.0.5"
           fi
           if [ "$TAG" = "main" ]; then
             echo "Informe uma tag de versão válida, como v1.0.0."
