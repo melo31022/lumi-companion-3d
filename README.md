@@ -163,3 +163,7 @@ As chaves ficam em um arquivo local .env. Não compartilhe esse arquivo nem capt
 ## Licença
 
 O código original da Lumi é MIT. Consulte LICENSE e avisos de terceiros para as dependências distribuídas.
+
+## Interface
+
+A interface desktop usa uma navegação lateral compacta, cartões escuros e destaque lavanda inspirados na linguagem Material 3 do MetroList. Os atalhos Início, Conversa e Personagem alternam entre a visão dividida e os modos focados.
