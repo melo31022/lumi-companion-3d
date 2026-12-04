@@ -1,5 +1,13 @@
 # Histórico de alterações
 
+## 1.0.5
+
+- Adicionada configuração de modo Janela ou Tela cheia.
+- Adicionado controle do tamanho da janela com resoluções predefinidas.
+- Adicionado botão de alternância rápida de tela cheia na barra superior.
+- A tela cheia utiliza automaticamente a resolução atual do monitor, sem alterar as configurações do sistema.
+
+
 ## 1.0.4
 
 - Interface principal reorganizada automaticamente: painéis lado a lado em janelas largas e empilhados em janelas estreitas.
