@@ -502,8 +502,8 @@ const VISEME_ALIASES = {
   aa: ["aa", "visemeaa", "mouthopen", "moutha", "fclmtha", "vrcvvisemeaa"],
   ee: ["ee", "visimee", "visemee", "mouthee", "fclmthe", "vrcvvisimee", "vrcvvisemee"],
   ih: ["ih", "visime", "visimei", "mouthi", "fclmthi", "vrcvviseme"],
-  oh: ["oh", "visimo", "visemoo", "moutho", "fclmtho", "vrcvvisemoo"],
-  ou: ["ou", "visimu", "visemuu", "mouthu", "fclmthu", "vrcvvisemuu"]
+  oh: ["oh", "visemeo", "visimo", "visemoo", "moutho", "fclmtho", "vrcvvisemoo"],
+  ou: ["ou", "visemeu", "visimu", "visemuu", "mouthu", "fclmthu", "vrcvvisemuu"]
 };
 const VISEME_ORDER = ["aa", "ee", "ih", "oh", "ou"];
 let lipSyncText = "";
