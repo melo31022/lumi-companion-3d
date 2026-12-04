@@ -1,5 +1,16 @@
 # Histórico de alterações
 
+## 1.1.1
+
+- Adicionada seleção de dispositivo de saída de áudio nas configurações: sistema padrão, alto-falantes, fones e outros dispositivos detectados.
+- A seleção de saída é salva, restaurada ao abrir a Lumi e atualizada quando dispositivos são conectados ou removidos.
+- As prévias de voz da Cartesia também respeitam a saída de áudio escolhida.
+- Corrigida a animação de modelos importados: rigs comuns em GLB/glTF e FBX recebem movimento procedural de cabeça, coluna e braços quando não há clipe de animação.
+- Adicionada animação de boca por morph targets conhecidos e osso de mandíbula, quando presentes no modelo.
+- Adicionado indicador do tipo de animação e da disponibilidade de boca no visualizador 3D.
+- Modelos sem rig recebem movimento leve do conjunto; OBJ/STL não têm animação facial porque não contêm esqueleto ou morph targets.
+- Adicionados testes para persistência da saída de áudio e atualizada a documentação.
+
 ## 1.1.0
 
 - Adicionado Cartesia Sonic como provedor TTS, com catálogo de vozes pt-BR, filtro de gênero e prévia de áudio.
