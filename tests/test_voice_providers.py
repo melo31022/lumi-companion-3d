@@ -1,6 +1,7 @@
 import pytest
 
 from lumi.voice.providers import (
+    CartesiaProvider,
     ElevenLabsProvider,
     FishAudioProvider,
     PiperProvider,
@@ -11,6 +12,20 @@ from lumi.voice.providers import (
 
 def test_provider_factory_selects_piper_without_api_key():
     assert isinstance(create_tts_provider("piper"), PiperProvider)
+
+
+def test_provider_factory_selects_cartesia():
+    assert isinstance(create_tts_provider("cartesia"), CartesiaProvider)
+
+
+def test_missing_cartesia_key_is_reported():
+    with pytest.raises(TTSProviderError, match="CARTESIA_API_KEY"):
+        CartesiaProvider().synthesize("Olá", {}, {})
+
+
+def test_missing_cartesia_voice_is_reported():
+    with pytest.raises(TTSProviderError, match="Voice ID"):
+        CartesiaProvider().synthesize("Olá", {}, {"CARTESIA_API_KEY": "test-key"})
 
 
 def test_provider_factory_selects_fish_audio():
