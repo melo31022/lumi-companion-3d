@@ -12,8 +12,8 @@ const errorBox = document.getElementById("error");
 const label = document.getElementById("model-label");
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color("#171522");
-scene.fog = new THREE.Fog("#171522", 8, 18);
+scene.background = new THREE.Color("#172123");
+scene.fog = new THREE.Fog("#172123", 8, 18);
 
 const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 80);
 camera.position.set(0, 1.55, 6.15);
@@ -34,21 +34,21 @@ scene.add(new THREE.HemisphereLight(0xf0eaff, 0x42354b, 2.1));
 const keyLight = new THREE.DirectionalLight(0xffe9df, 2.25);
 keyLight.position.set(-3, 5, 5);
 scene.add(keyLight);
-const fillLight = new THREE.DirectionalLight(0x9a8cff, 1.1);
+const fillLight = new THREE.DirectionalLight(0x91b2a8, 0.85);
 fillLight.position.set(3, 2, -2);
 scene.add(fillLight);
 
 const floor = new THREE.Mesh(
-  new THREE.CircleGeometry(2.4, 40),
-  new THREE.MeshStandardMaterial({ color: "#242033", roughness: 1 })
+  new THREE.CircleGeometry(2.4, 32),
+  new THREE.MeshStandardMaterial({ color: "#1f2c2d", roughness: 1 })
 );
 floor.rotation.x = -Math.PI / 2;
 floor.position.y = -0.035;
 scene.add(floor);
 
 const halo = new THREE.Mesh(
-  new THREE.TorusGeometry(1.05, 0.012, 5, 64),
-  new THREE.MeshBasicMaterial({ color: "#8170c9", transparent: true, opacity: 0.35 })
+  new THREE.TorusGeometry(1.05, 0.010, 4, 48),
+  new THREE.MeshBasicMaterial({ color: "#789f94", transparent: true, opacity: 0.24 })
 );
 halo.rotation.x = -Math.PI / 2;
 halo.position.y = 0.005;
@@ -61,9 +61,11 @@ let emotion = "neutral";
 let blinkTimer = 0;
 let blinkValue = 0;
 let lastFrameTime = 0;
-const FRAME_INTERVAL = 1000 / 30;
+let frameInterval = 1000 / 30;
+let performanceProfile = "balanced";
 let parts = null;
 let mixer = null;
+let vrmIdleBones = null;
 
 function mat(color, roughness = 0.82) {
   return new THREE.MeshStandardMaterial({ color, roughness, metalness: 0.02 });
@@ -88,15 +90,15 @@ function createPrototype() {
   const colors = {
     skin: "#dca98f",
     skinLight: "#e8b99f",
-    hair: "#30243e",
-    hairLight: "#473457",
-    hoodie: "#7968bd",
-    hoodieLight: "#9988d6",
-    hoodieDark: "#51447f",
-    eyes: "#392c48",
-    white: "#fff7ee",
-    accent: "#f0cf8b",
-    shoes: "#292536"
+    hair: "#302d29",
+    hairLight: "#4a4038",
+    hoodie: "#587970",
+    hoodieLight: "#78978c",
+    hoodieDark: "#405c55",
+    eyes: "#392f29",
+    white: "#fffaf2",
+    accent: "#dfbd7d",
+    shoes: "#292f30"
   };
 
   // Legs and chunky sneakers: a complete, readable humanoid silhouette.
@@ -176,11 +178,57 @@ function applyEmotion(value) {
     thinking: { mouth: 0.02, width: 0.075, tilt: 0.07, brow: 0.025 }
   };
   const mood = moods[value] || moods.neutral;
-  parts.mouth.scale.y = mood.mouth / parts.mouthBase;
+  parts.mouthRestScale = mood.mouth / parts.mouthBase;
+  parts.mouth.scale.y = parts.mouthRestScale;
   parts.mouth.scale.x = mood.width / 0.12;
   parts.head.rotation.z = mood.tilt;
   parts.brows[0].rotation.z = mood.brow;
   parts.brows[1].rotation.z = -mood.brow;
+}
+
+function setPerformanceProfile(value) {
+  const profiles = {
+    economy: { fps: 20, pixelRatio: 0.85 },
+    balanced: { fps: 30, pixelRatio: 1.0 },
+    quality: { fps: 45, pixelRatio: 1.15 }
+  };
+  performanceProfile = profiles[value] ? value : "balanced";
+  const profile = profiles[performanceProfile];
+  frameInterval = 1000 / profile.fps;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, profile.pixelRatio));
+  resize();
+}
+
+function captureVrmIdleBones(instance) {
+  const humanoid = instance?.humanoid;
+  if (!humanoid?.getNormalizedBoneNode) return null;
+  const capture = (name) => {
+    const node = humanoid.getNormalizedBoneNode(name);
+    return node ? {
+      node,
+      x: node.rotation.x,
+      y: node.rotation.y,
+      z: node.rotation.z
+    } : null;
+  };
+  return {
+    head: capture("head"),
+    spine: capture("spine") || capture("chest"),
+    leftArm: capture("leftUpperArm"),
+    rightArm: capture("rightUpperArm")
+  };
+}
+
+function animateVrmIdle(time) {
+  if (!vrmIdleBones) return;
+  const { head, spine, leftArm, rightArm } = vrmIdleBones;
+  if (head) {
+    head.node.rotation.x = head.x + Math.sin(time * 0.0011) * 0.022;
+    head.node.rotation.y = head.y + Math.sin(time * 0.00055) * 0.035;
+  }
+  if (spine) spine.node.rotation.x = spine.x + Math.sin(time * 0.0014) * 0.009;
+  if (leftArm) leftArm.node.rotation.z = leftArm.z + Math.sin(time * 0.0012) * 0.018;
+  if (rightArm) rightArm.node.rotation.z = rightArm.z + Math.sin(time * 0.0012 + 1.2) * 0.018;
 }
 
 function createAvatar() {
@@ -305,6 +353,7 @@ async function loadModel(url, displayName = "Modelo 3D") {
 
     avatar = framed;
     vrm = newVrm;
+    vrmIdleBones = newVrm ? captureVrmIdleBones(newVrm) : null;
     parts = null;
     mixer = null;
     scene.add(avatar);
@@ -333,6 +382,7 @@ async function loadVRM(url) {
 function resetAvatar() {
   releaseAvatar(avatar, vrm);
   vrm = null;
+  vrmIdleBones = null;
   mixer = null;
   parts = null;
   avatar = createPrototype();
@@ -372,23 +422,27 @@ function resize() {
 
 function animate(time) {
   requestAnimationFrame(animate);
-  if (lastFrameTime && time - lastFrameTime < FRAME_INTERVAL) return;
-  const delta = Math.min((time - (lastFrameTime || time - FRAME_INTERVAL)) / 1000, 0.05);
+  if (document.hidden) { lastFrameTime = time; return; }
+  if (lastFrameTime && time - lastFrameTime < frameInterval) return;
+  const delta = Math.min((time - (lastFrameTime || time - frameInterval)) / 1000, 0.05);
   lastFrameTime = time;
 
   if (avatar && !vrm) {
-    avatar.position.y = Math.sin(time * 0.0014) * 0.018;
-    avatar.rotation.y = Math.sin(time * 0.0005) * 0.055;
+    avatar.position.y = Math.sin(time * 0.0017) * 0.028;
+    avatar.rotation.y = Math.sin(time * 0.00062) * 0.07;
+    avatar.rotation.z = Math.sin(time * 0.0009) * 0.009;
     if (parts) {
-      parts.head.rotation.x = Math.sin(time * 0.0011) * 0.018;
-      parts.armLeft.rotation.z = -0.055 + Math.sin(time * 0.0014) * 0.025;
-      parts.armRight.rotation.z = 0.055 + Math.sin(time * 0.0014 + 1) * 0.025;
+      parts.head.rotation.x = Math.sin(time * 0.00115) * 0.027;
+      parts.head.rotation.y = Math.sin(time * 0.0007) * 0.045;
+      parts.armLeft.rotation.z = -0.075 + Math.sin(time * 0.0015 + 0.5) * 0.045;
+      parts.armRight.rotation.z = 0.075 + Math.sin(time * 0.0015 + 1.4) * 0.045;
       if (talking) {
-        parts.armRight.rotation.z += Math.sin(time * 0.008) * 0.08;
-        parts.mouth.scale.y = 0.035 + Math.abs(Math.sin(time * 0.018)) * 0.045;
-      } else {
-        parts.mouth.scale.y += (0.025 - parts.mouth.scale.y) * 0.28;
+        parts.armRight.rotation.z += Math.sin(time * 0.005) * 0.10;
       }
+      const mouthTarget = talking
+        ? 1.0 + Math.abs(Math.sin(time * 0.017)) * 1.4
+        : (parts.mouthRestScale || 1);
+      parts.mouth.scale.y += (mouthTarget - parts.mouth.scale.y) * 0.24;
       blinkTimer += delta;
       if (blinkTimer > 3.4 + Math.random() * 2.6) {
         blinkValue = 0.12;
@@ -406,6 +460,7 @@ function animate(time) {
   }
   if (vrm) {
     vrm.update(delta);
+    animateVrmIdle(time);
     if (vrm.expressionManager) {
       try { vrm.expressionManager.setValue("aa", talking ? 0.45 + Math.abs(Math.sin(time * 0.014)) * 0.35 : 0); } catch (_) {}
     }
@@ -414,9 +469,10 @@ function animate(time) {
   renderer.render(scene, camera);
 }
 
-window.Lumi3D = { setEmotion, setTalking, loadVRM, loadModel, resetAvatar };
+window.Lumi3D = { setEmotion, setTalking, setPerformanceProfile, loadVRM, loadModel, resetAvatar };
 createAvatar();
 resize();
 window.addEventListener("resize", resize);
 requestAnimationFrame(animate);
+setPerformanceProfile(performanceProfile);
 loading.remove();
