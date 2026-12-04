@@ -7,12 +7,16 @@ on:
     paths:
       - ".github/workflows/release.yml"
       - "pyproject.toml"
+      - "lumi/ui/web/**"
+      - "lumi/character/controller.py"
+      - "lumi/ui/character_view.py"
+      - "lumi/ui/main_window.py"
   workflow_dispatch:
     inputs:
       tag:
         description: "Tag da versão (exemplo: v1.0.0)"
         required: true
-        default: "v1.2.0"
+        default: "v1.3.0"
         type: string
 
 permissions:
