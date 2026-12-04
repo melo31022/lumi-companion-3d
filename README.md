@@ -8,7 +8,7 @@ A **Lumi** é uma companheira virtual para desktop: conversa por texto, responde
 
 ## Recursos
 
-- Interface desktop em Python e PySide6.
+- Interface desktop responsiva em Python e PySide6, com painéis que se reorganizam conforme a largura da janela.
 - Personagem humanoide cúbica padrão, com animações leves e expressões.
 - Importação de modelos próprios: **VRM, GLB, glTF, FBX, OBJ e STL**.
 - Enquadramento automático do modelo importado na janela 3D.
