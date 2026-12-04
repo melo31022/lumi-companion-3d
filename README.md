@@ -2,23 +2,26 @@
 
 ![CI](https://github.com/melo31022/lumi-companion-3d/actions/workflows/ci.yml/badge.svg?branch=main)
 ![Python](https://img.shields.io/badge/Python-3.11.9%2B-3776AB?logo=python&logoColor=white)
-![License](https://img.shields.io/badge/licen%C3%A7a-MIT-8A63D2)
+![License](https://img.shields.io/badge/licen%C3%A7a-MIT-6F978A)
 
 A **Lumi** é uma companheira virtual para desktop: conversa por texto, responde em voz e aparece como um personagem humanoide 3D. Você pode trocar o personagem por um modelo seu e editar o contexto usado pela IA nas configurações.
 
 ## Recursos
 
-- Interface desktop responsiva em Python e PySide6, com painéis que se reorganizam conforme a largura da janela.
-- Personagem humanoide cúbica padrão, com animações leves e expressões.
+- Interface desktop responsiva em Python e PySide6, com paleta grafite e verde-sálvia, transição inicial suave e painéis adaptáveis.
+- Personagem humanoide cúbica padrão, com feições, movimentos de descanso, piscadas, gestos e expressões.
+- Perfis de renderização Economia, Equilibrado e Qualidade, ajustando taxa de quadros e resolução interna do avatar.
 - Importação de modelos próprios: **VRM, GLB, glTF, FBX, OBJ e STL**.
 - Enquadramento automático do modelo importado na janela 3D.
 - Memorização do último modelo selecionado.
 - Campo de contexto editável enviado junto com as conversas da IA.
 - Conversa com IA pela API da Groq.
 - Histórico e notas salvas explicitamente em SQLite.
+- **Cartesia Sonic 3.6:** provedor online de baixa latência, com catálogo de vozes pt-BR, filtro por vozes femininas/masculinas e prévias.
 - **Piper TTS:** voz local, gratuita, sem API Key e sem limite de requisições por minuto.
-- Fish Audio e ElevenLabs como provedores online opcionais.
-- Reprodução de voz, movimento da boca e expressões compatíveis com o personagem.
+- Fish Audio e ElevenLabs como provedores online alternativos.
+- Sincronização de início do texto com a reprodução da voz: a resposta fica aguardando a síntese do áudio e aparece quando a reprodução começa.
+- Movimento da boca durante a fala e expressões compatíveis com o personagem.
 - Português brasileiro, inglês, espanhol e seleção automática de idioma.
 
 ## Baixar
@@ -33,7 +36,7 @@ Acesse [Releases](https://github.com/melo31022/lumi-companion-3d/releases/latest
 
 **Não há pacote Linux ARM64.** O pacote Windows é x64. Em Windows 11 ARM64, ele pode funcionar pela emulação x64 integrada ao sistema, mas não é uma compilação ARM nativa. Windows 10 ARM não é suportado por esse pacote.
 
-Os pacotes incluem Python e o motor Piper. Não é necessário instalar Python para usar o executável.
+Os pacotes incluem Python e o motor Piper. Não é necessário instalar Python para usar o executável. O workflow de release verifica que cada pacote portátil fique abaixo de 350 MB.
 
 ### Windows
 
@@ -93,7 +96,18 @@ O provedor padrão é **Piper**, que roda localmente:
 - Depois do download, gera áudio localmente e pode funcionar sem internet.
 - As vozes brasileiras disponíveis são Faber, Cadu e Jeff.
 
-Fish Audio e ElevenLabs continuam disponíveis para quem prefere uma API externa. Custos e limites dependem da conta.
+**Cartesia Sonic 3.6** é a opção online recomendada para respostas faladas com menor espera:
+1. Adicione a Cartesia API Key nas configurações.
+2. Em Voz da personagem, selecione Cartesia Sonic.
+3. Escolha o filtro de vozes femininas ou masculinas e clique em **Buscar vozes**.
+4. Selecione uma voz e use **Ouvir prévia**.
+5. Salve as configurações.
+
+A Cartesia exige uma API Key e um Voice ID. As vozes disponíveis dependem do catálogo da sua conta. Fish Audio e ElevenLabs continuam disponíveis para quem prefere esses serviços; seus Voice IDs ainda podem ser informados manualmente. Custos e limites dependem de cada conta.
+
+**Sincronização:** para evitar que o texto apareça muito antes da fala, a Lumi aguarda o áudio completo da resposta ficar pronto. No início da reprodução, texto e voz são apresentados juntos. Isso sincroniza o início, mas não é streaming de texto palavra por palavra; se a síntese falhar, a Lumi mostra o texto normalmente.
+
+Em **Configurações → Desempenho e interface**, escolha Economia, Equilibrado ou Qualidade. Também é possível desligar a transição suave da janela.
 
 A Lumi gera voz de saída. Ela não recebe áudio pelo microfone nesta versão.
 
@@ -135,6 +149,7 @@ As chaves ficam em um arquivo local .env. Não compartilhe esse arquivo nem capt
 - Modelos muito pesados podem consumir bastante RAM e GPU. Em computadores de entrada, prefira arquivos leves.
 - Não há entrada de voz pelo microfone, mundo 3D explorável ou autonomia de NPC.
 - O visualizador usa Three.js e three-vrm de um CDN; precisa de internet para inicializar o avatar.
+- A sincronização texto/voz aguarda a síntese do arquivo de áudio completo antes de exibir a resposta falada.
 - O pacote Windows x64 pode ser emulado no Windows 11 ARM64, com possível perda de desempenho.
 
 ## Licença
