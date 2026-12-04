@@ -1,5 +1,16 @@
 # Histórico de alterações
 
+## 1.3.0
+- Reestruturado o movimento procedural de VRM com respiração, oscilação de postura, cabeça, braços, ombros e pernas quando o modelo oferece esses ossos.
+- Adicionadas transições comportamentais básicas para repouso, pensamento e fala, conectadas ao estado da conversa.
+- Corrigida a ordem da atualização VRM: pose procedural aplicada antes da simulação de Spring Bones.
+- Reproduzido o primeiro clipe de animação incorporado também em modelos VRM, quando disponível.
+- Protegidos carregamentos concorrentes: um carregamento antigo não substitui um modelo mais recente e o avatar atual permanece visível até a troca bem-sucedida.
+- Limitado o delta de simulação a 1/30 s para reduzir saltos após quadros lentos ou pausas.
+- Adicionados registros de início, sucesso, falha e descarte de carregamento, além de eventos de perda/restauração do contexto WebGL.
+- Ativado antialiasing e melhorada a filtragem/an isotropia de texturas; ampliados os limites de resolução dos perfis.
+- Adicionado painel de diagnóstico em tempo real com estado do modelo, animação, WebGL e FPS.
+
 ## 1.2.0
 - Redesenhada a interface desktop com navegação lateral e modos Início, Conversa e Personagem, usando superfícies grafite e acento lavanda.
 - Removido o humanoide geométrico de demonstração. A área 3D inicia vazia até a importação de um modelo próprio.
