@@ -53,3 +53,24 @@ def test_import_rejects_missing_file(tmp_path):
 
 def test_supported_formats_are_explicit():
     assert SUPPORTED_MODEL_EXTENSIONS == {".vrm", ".glb", ".gltf", ".fbx", ".obj", ".stl"}
+
+
+
+def test_import_gltf_ignores_dependency_and_cache_folders(tmp_path, monkeypatch):
+    from lumi.character import model_manager
+
+    source_folder = tmp_path / "download"
+    source_folder.mkdir()
+    source = source_folder / "avatar.gltf"
+    source.write_text('{"asset":{"version":"2.0"}}', encoding="utf-8")
+    (source_folder / "avatar.bin").write_bytes(b"mesh")
+    ignored = source_folder / "node_modules"
+    ignored.mkdir()
+    (ignored / "large-file.bin").write_bytes(b"x" * 256)
+
+    monkeypatch.setattr(model_manager, "MAX_IMPORT_BYTES", 64)
+    imported = model_manager.import_model(source, tmp_path / "app-data")
+
+    assert imported.is_file()
+    assert (imported.parent / "avatar.bin").is_file()
+    assert not (imported.parent / "node_modules").exists()
