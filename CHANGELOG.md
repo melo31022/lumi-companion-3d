@@ -1,5 +1,10 @@
 # Histórico de alterações
 
+## Não lançado
+- Removido o humanoide geométrico usado como modelo padrão/de demonstração. A Lumi agora inicia sem personagem até que um modelo 3D seja importado.
+- O controle das configurações passou a remover o modelo atual, em vez de restaurar o personagem de demonstração.
+
+
 ## 1.1.1
 
 - Adicionada seleção de dispositivo de saída de áudio nas configurações: sistema padrão, alto-falantes, fones e outros dispositivos detectados.
