@@ -114,14 +114,14 @@ function createPrototype() {
 
   // Simple articulated legs and feet.
   const legLeft = new THREE.Group();
-  legLeft.position.set(-0.205, 0.91, 0);
+  legLeft.position.set(-0.205, 0.78, 0);
   root.add(legLeft);
   cube(legLeft, "left-leg", colors.body, [0, -0.30, 0], [0.27, 0.62, 0.29]);
   ellipsoid(legLeft, "left-knee", colors.body, [0, -0.02, 0.015], [0.145, 0.15, 0.15]);
   cube(legLeft, "left-foot", colors.shoes, [0, -0.68, 0.07], [0.34, 0.17, 0.45]);
 
   const legRight = new THREE.Group();
-  legRight.position.set(0.205, 0.91, 0);
+  legRight.position.set(0.205, 0.78, 0);
   root.add(legRight);
   cube(legRight, "right-leg", colors.body, [0, -0.30, 0], [0.27, 0.62, 0.29]);
   ellipsoid(legRight, "right-knee", colors.body, [0, -0.02, 0.015], [0.145, 0.15, 0.15]);
@@ -171,6 +171,7 @@ function createPrototype() {
     const brow = cube(
       head, "eyebrow", colors.hair, [x, 0.185, 0.337], [0.13, 0.026, 0.025]
     );
+    eye.userData.baseScaleY = eye.scale.y;
     eyes.push(eye);
     brows.push(brow);
   }
@@ -468,7 +469,9 @@ function animate(time) {
       }
       blinkValue = Math.max(0, blinkValue - delta * 5.5);
       const eyeScale = Math.max(0.08, 1 - blinkValue * 7.5);
-      for (const eye of parts.eyes) eye.scale.y = 0.125 * eyeScale;
+      for (const eye of parts.eyes) {
+        eye.scale.y = (eye.userData.baseScaleY || 0.069) * eyeScale;
+      }
     }
   }
 
