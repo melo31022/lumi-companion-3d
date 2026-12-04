@@ -112,6 +112,77 @@ class ElevenLabsProvider(TTSProvider):
         return target
 
 
+class CartesiaProvider(TTSProvider):
+    """Low-latency Cartesia Sonic provider using streamed HTTP response writes."""
+
+    endpoint = "https://api.cartesia.ai/tts/bytes"
+    api_version = "2026-08-14"
+
+    def synthesize(self, text: str, settings: dict, secrets: dict[str, str]) -> Path:
+        api_key = secrets.get("CARTESIA_API_KEY", "").strip()
+        voice_id = str(settings.get("cartesia_voice_id", "")).strip()
+        if not api_key:
+            raise TTSProviderError("Adicione a CARTESIA_API_KEY nas configurações.")
+        if not voice_id:
+            raise TTSProviderError(
+                "Informe o Voice ID da Cartesia. Ele identifica a voz feminina ou masculina escolhida."
+            )
+        language = str(settings.get("language", "auto")).lower()
+        if language == "auto" or language.startswith("pt"):
+            language = "pt"
+        elif language.startswith("en"):
+            language = "en"
+        elif language.startswith("es"):
+            language = "es"
+        else:
+            language = "pt"
+
+        payload = {
+            "model_id": str(settings.get("cartesia_model", "sonic-3.6")).strip() or "sonic-3.6",
+            "transcript": text[:5000],
+            "voice": {"mode": "id", "id": voice_id},
+            "language": language,
+            "output_format": {
+                "container": "mp3",
+                "sample_rate": 44100,
+                "bit_rate": 128000,
+            },
+        }
+        headers = {
+            "Authorization": f"Bearer {api_key}",
+            "Cartesia-Version": self.api_version,
+            "Content-Type": "application/json",
+            "Accept": "audio/mpeg",
+        }
+        target = _audio_target(".mp3")
+        written = 0
+        try:
+            timeout = httpx.Timeout(connect=12.0, read=120.0, write=30.0, pool=12.0)
+            with httpx.Client(timeout=timeout) as client:
+                with client.stream("POST", self.endpoint, headers=headers, json=payload) as response:
+                    if response.is_error:
+                        detail = response.read().decode("utf-8", errors="replace")[:500]
+                        raise TTSProviderError(
+                            f"Cartesia ({response.status_code}): {detail or 'falha na síntese de voz.'}"
+                        )
+                    with target.open("wb") as output:
+                        for chunk in response.iter_bytes(32 * 1024):
+                            if chunk:
+                                output.write(chunk)
+                                written += len(chunk)
+        except TTSProviderError:
+            target.unlink(missing_ok=True)
+            raise
+        except (httpx.HTTPError, OSError) as exc:
+            target.unlink(missing_ok=True)
+            raise TTSProviderError(f"Não consegui gerar a voz pela Cartesia: {exc}") from exc
+
+        if written <= 128:
+            target.unlink(missing_ok=True)
+            raise TTSProviderError("A Cartesia retornou um áudio vazio ou incompleto.")
+        return target
+
+
 class PiperProvider(TTSProvider):
     """Free, offline Brazilian Portuguese TTS. No API key or request quota."""
 
@@ -186,6 +257,7 @@ class PiperProvider(TTSProvider):
 def create_tts_provider(name: str) -> TTSProvider:
     providers: dict[str, type[TTSProvider]] = {
         "piper": PiperProvider,
+        "cartesia": CartesiaProvider,
         "fish_audio": FishAudioProvider,
         "elevenlabs": ElevenLabsProvider,
     }
