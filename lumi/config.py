@@ -13,6 +13,7 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     "temperature": 0.8,
     "max_tokens": 700,
     "voice_enabled": True,
+    "audio_output_device": "",
     "voice_style": "natural",
     "tts_provider": "piper",
     "piper_voice_id": "pt_BR-faber-medium",
