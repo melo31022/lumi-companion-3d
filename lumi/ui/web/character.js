@@ -253,7 +253,7 @@ function animateVrmIdle(time) {
 function createAvatar() {
   avatar = createPrototype();
   scene.add(avatar);
-  label.textContent = "LUMI · CUBE HUMAN";
+  label.textContent = "LUMI · MINIMAL HUMAN";
   applyEmotion(emotion);
 }
 
@@ -407,7 +407,7 @@ function resetAvatar() {
   avatar = createPrototype();
   scene.add(avatar);
   errorBox.hidden = true;
-  label.textContent = "LUMI · CUBE HUMAN";
+  label.textContent = "LUMI · MINIMAL HUMAN";
   applyEmotion(emotion);
 }
 
