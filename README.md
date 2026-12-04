@@ -2,7 +2,7 @@
 
 ![CI](https://github.com/melo31022/lumi-companion-3d/actions/workflows/ci.yml/badge.svg?branch=main)
 ![Python](https://img.shields.io/badge/Python-3.11.9%2B-3776AB?logo=python&logoColor=white)
-![Versão](https://img.shields.io/badge/vers%C3%A3o-1.3.1-8d78c7)
+![Versão](https://img.shields.io/badge/vers%C3%A3o-2.0.0-8d78c7)
 ![License](https://img.shields.io/badge/licen%C3%A7a-MIT-6F978A)
 
 A **Lumi** é uma companheira virtual para desktop: conversa por texto, responde em voz e pode exibir um personagem 3D importado por você. A área 3D começa vazia, sem avatar de demonstração, e o contexto usado pela IA pode ser editado nas configurações.
@@ -27,7 +27,14 @@ A **Lumi** é uma companheira virtual para desktop: conversa por texto, responde
 - Estados do personagem conectados à conversa: repouso, digitação/atenção, pensamento e fala.
 - Reprodução do primeiro clipe de animação incorporado em GLB/glTF/FBX e clipes compatíveis presentes em arquivos VRM.
 - Antialiasing e filtragem de texturas aprimorados, com perfis de renderização e resolução ajustável.
-- Diagnóstico ao vivo de modelo, estado da animação, WebGL e FPS.
+- Diagnóstico ao vivo de modelo, estado da animação, capacidades do rig, WebGL e FPS.
+- Motores corporais e faciais em camadas, com offsets aditivos que coexistem com clipes incorporados sem acumular rotação.
+- Microações locais espontâneas durante repouso, sem chamadas de IA por quadro.
+- Piscadas variáveis, expressões graduais e olhos que acompanham o cursor quando há ossos oculares.
+- Câmera ajustável por roda do mouse e arraste diretamente na área 3D.
+- Resolução interna adaptativa quando a taxa de quadros permanece abaixo da meta.
+- Gerenciador de memórias para apagar itens selecionados ou todas as lembranças salvas.
+- Minijogos offline: pedra-papel-tesoura, quiz e adivinhação.
 - Comportamento corporal escolhido pela IA: olhar, cabeça, postura e gestos breves.
 - Gestos aplicados localmente aos ossos reconhecidos, inclusive sobre clipes de animação compatíveis.
 - Autonomia ociosa configurável, com decisões ocasionais da Groq após períodos sem atividade.
@@ -95,7 +102,7 @@ Para GLB, VRM e STL, basta escolher o arquivo. Para glTF, FBX e OBJ, a Lumi tamb
 
 A importação copia o modelo para a pasta de dados da Lumi. Assim, ele continua disponível mesmo que você mova ou apague o arquivo original. O modelo selecionado é carregado automaticamente nas próximas inicializações.
 
-A Lumi tenta animar rigs de GLB/glTF e FBX usando nomes comuns de ossos (cabeça, coluna, braços e mandíbula). Se houver clipes de animação no arquivo, o primeiro clipe é reproduzido. A boca só pode acompanhar a fala quando o modelo contém um morph target de boca/visema reconhecido ou um osso de mandíbula. OBJ/STL não carregam esqueleto nem expressões faciais; nesses formatos, só há movimento leve do modelo inteiro.
+A Lumi identifica ossos VRM pelo mapeamento humanoide e procura nomes comuns em rigs GLB/glTF/FBX (cabeça, coluna, braços, mãos, olhos e pernas), quando disponíveis. Se houver clipes de animação no arquivo, o primeiro clipe é reproduzido. A boca só pode acompanhar a fala quando o modelo contém um morph target de boca/visema reconhecido ou um osso de mandíbula. OBJ/STL não carregam esqueleto nem expressões faciais; nesses formatos, só há movimento leve do modelo inteiro.
 
 Use **Remover modelo** nas configurações para limpar o personagem selecionado. A Lumi não inclui um avatar de demonstração: sem um modelo importado, a área 3D permanece vazia. A Lumi não converte formatos; para arquivos de outros tipos, exporte pelo seu programa 3D para GLB ou glTF antes de importar.
 
@@ -127,6 +134,16 @@ Em **Configurações → Desempenho e interface**, escolha Economia, Equilibrado
 Em **Configurações → Saída de áudio**, selecione **Padrão do sistema**, os alto-falantes internos, um headset/fone ou outro dispositivo conectado. Use **Atualizar dispositivos** depois de conectar ou desconectar um aparelho. A escolha fica salva e é reaplicada quando a Lumi abre. As prévias de voz também usam a saída selecionada.
 
 A Lumi gera voz de saída. Ela não recebe áudio pelo microfone nesta versão.
+
+## Lumi 2.0.0 — motor de personagem
+
+A 2.0.0 separa os motores corporal e facial do sistema de conversa. As animações locais são compostas sobre a pose dos clipes incorporados: a camada anterior é removida antes do avanço do AnimationMixer e a nova camada é aplicada em seguida, evitando o acúmulo progressivo de rotações. Pequenas variações de olhar e postura podem acontecer durante o repouso sem chamadas remotas.
+
+O motor facial interpola expressões VRM/morph targets conhecidos e varia os intervalos das piscadas. Quando o modelo oferece ossos oculares, os olhos acompanham a posição do cursor dentro do painel 3D. Isso não é rastreamento facial nem reconhecimento da direção dos olhos do usuário.
+
+Use a roda do mouse para aproximar ou afastar a câmera. Arraste sobre o personagem para ajustar o ângulo e a altura. A resolução interna também pode diminuir automaticamente quando o FPS fica abaixo da meta do perfil.
+
+O botão **Memórias**, no cabeçalho da conversa, permite marcar e apagar lembranças individuais ou apagar todas. O histórico de mensagens é mantido separadamente. Para abrir os minijogos, digite `/games`. Use `/game rps`, `/game quiz` ou `/game guess` para iniciar e `/game stop` para encerrar.
 
 ## Autonomia corporal
 
@@ -170,7 +187,7 @@ As chaves ficam em um arquivo local .env. Não compartilhe esse arquivo nem capt
 
 - Nem todo recurso de um formato/modelo é suportado por seu loader. Animações dependem do arquivo e da estrutura do rig; a boca precisa de morph targets de visema/boca ou de uma mandíbula articulada.
 - O enquadramento automático ajusta escala e posição, mas a orientação frontal pode variar entre modelos.
-- A sincronização labial é aproximada, não fonema por fonema.
+- A sincronização labial continua aproximada por visemas derivados do texto e não é uma análise acústica fonema por fonema.
 - Modelos muito pesados podem consumir bastante RAM e GPU. Em computadores de entrada, prefira arquivos leves.
 - Não há entrada de voz pelo microfone nem mundo 3D explorável. A autonomia desta versão controla apenas a personagem 3D local; ela não é um NPC que navega em um mundo.
 - O visualizador usa Three.js e three-vrm de um CDN; precisa de internet para inicializar o avatar.

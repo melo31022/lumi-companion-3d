@@ -1,4 +1,6 @@
 import * as THREE from "three";
+import { CharacterMotionEngine } from "./character_motion.js";
+import { FacialEngine } from "./facial_engine.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { VRMLoaderPlugin, VRMUtils } from "three-vrm";
 import { FBXLoader } from "three/addons/loaders/FBXLoader.js";
@@ -63,9 +65,18 @@ let emotion = "neutral";
 let lastFrameTime = 0;
 let frameInterval = 1000 / 30;
 let performanceProfile = "balanced";
+let adaptivePixelRatio = 1.12;
+let adaptiveSampleCount = 0;
 let mixer = null;
 let vrmIdleBones = null;
 let genericRig = null;
+let motionEngine = null;
+let facialEngine = null;
+let cameraDistance = 3.75;
+let cameraAimX = 0;
+let cameraAimY = 1.78;
+let cameraYaw = 0;
+let pointerDrag = null;
 let avatarIsImported = false;
 let behaviorState = "idle";
 let loadGeneration = 0;
@@ -91,6 +102,7 @@ function setPerformanceProfile(value) {
   const profile = profiles[performanceProfile];
   frameInterval = 1000 / profile.fps;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, profile.pixelRatio));
+  adaptivePixelRatio = Math.min(window.devicePixelRatio || 1, profile.pixelRatio);
   resize();
 }
 
@@ -365,6 +377,7 @@ function createAvatar() {
 
 function improveMaterialSampling(root) {
   const maxAnisotropy = renderer.capabilities.getMaxAnisotropy();
+  const textureQuality = performanceProfile === "economy" ? 1 : performanceProfile === "balanced" ? 2 : 4;
   root.traverse((node) => {
     const materials = Array.isArray(node.material) ? node.material : [node.material];
     for (const material of materials) {
@@ -373,7 +386,7 @@ function improveMaterialSampling(root) {
         if (value && value.isTexture) {
           value.minFilter = THREE.LinearMipmapLinearFilter;
           value.magFilter = THREE.LinearFilter;
-          value.anisotropy = Math.min(4, maxAnisotropy);
+          value.anisotropy = Math.min(textureQuality, maxAnisotropy);
           value.needsUpdate = true;
         }
       }
@@ -508,6 +521,9 @@ async function loadModel(url, displayName = "Modelo 3D") {
     vrm = newVrm;
     vrmIdleBones = newVrm ? captureVrmIdleBones(newVrm) : null;
     genericRig = captureGenericRig(root);
+    motionEngine = new CharacterMotionEngine(THREE, root, newVrm);
+    facialEngine = new FacialEngine(THREE, root, newVrm);
+    facialEngine.setEmotion(emotion);
     avatarIsImported = true;
     mixer = null;
     scene.add(avatar);
@@ -562,6 +578,10 @@ function resetAvatar() {
   releaseAvatar(avatar, vrm);
   avatar = null;
   vrm = null;
+  motionEngine?.dispose();
+  facialEngine?.dispose();
+  motionEngine = null;
+  facialEngine = null;
   vrmIdleBones = null;
   genericRig = null;
   avatarIsImported = false;
@@ -577,6 +597,7 @@ function resetAvatar() {
 function setEmotion(value) {
   const allowed = ["neutral", "happy", "sad", "angry", "surprised", "thinking"];
   emotion = allowed.includes(value) ? value : "neutral";
+  facialEngine?.setEmotion(emotion);
   if (vrm?.expressionManager) {
     for (const name of ["happy", "sad", "angry", "surprised", "relaxed"]) {
       try { vrm.expressionManager.setValue(name, 0); } catch (_) {}
@@ -723,6 +744,18 @@ function animate(time) {
     currentFps = Math.round(fpsFrames * 1000 / (time - lastFpsSample));
     fpsFrames = 0;
     lastFpsSample = time;
+    adaptiveSampleCount += 1;
+    if (adaptiveSampleCount % 3 === 0) {
+      const limits = { economy: [0.65, 0.85], balanced: [0.78, 1.12], quality: [0.9, 1.3] }[performanceProfile];
+      const targetFps = { economy: 24, balanced: 30, quality: 45 }[performanceProfile];
+      if (currentFps < targetFps - 5) adaptivePixelRatio = Math.max(limits[0], adaptivePixelRatio - 0.08);
+      else if (currentFps > targetFps + 7) adaptivePixelRatio = Math.min(limits[1], adaptivePixelRatio + 0.035);
+      const ratio = Math.min(window.devicePixelRatio || 1, adaptivePixelRatio);
+      if (Math.abs(renderer.getPixelRatio() - ratio) > 0.025) {
+        renderer.setPixelRatio(ratio);
+        resize();
+      }
+    }
     updateDiagnostics();
   }
 
@@ -734,31 +767,22 @@ function animate(time) {
     avatar.rotation.z = Math.sin(time * 0.0009) * 0.004;
   }
 
+  // Remove procedural offsets before advancing the authored mixer, then reapply
+  // them on top of the new clip pose to prevent cumulative rotation drift.
+  facialEngine?.beginFrame();
+  motionEngine?.beginFrame();
   if (mixer) mixer.update(delta);
-  if (avatarIsImported && !vrm) {
-    // Use procedural motion when the asset has a rig but no animation clip.
-    // Mouth morphs and a jaw bone can still animate while an authored clip plays.
-    animateGenericRig(time, !mixer);
-    applyBehaviorPose(time);
-  }
+  motionEngine?.update(time, behaviorState, activeBehavior, behaviorCommandWeight(time), emotion);
+  facialEngine?.update(time);
   if (vrm) {
-    // Apply local AI-directed offsets before the VRM spring-bone simulation.
-    animateVrmIdle(time);
-    applyBehaviorPose(time);
     vrm.update(delta);
     if (vrm.expressionManager) {
-      if (!mixer && typeof vrm.expressionManager.getExpression === "function" && vrm.expressionManager.getExpression("blink")) {
-        const blink = Math.pow(Math.max(0, Math.sin(time * 0.00105)), 26);
-        try { vrm.expressionManager.setValue("blink", blink); } catch (_) {}
-      }
       const hasAaExpression =
         typeof vrm.expressionManager.getExpression !== "function" ||
         Boolean(vrm.expressionManager.getExpression("aa"));
       if (hasAaExpression) {
         try {
-          vrm.expressionManager.setValue(
-            "aa", talking ? 0.45 + Math.abs(Math.sin(time * 0.014)) * 0.35 : 0
-          );
+          vrm.expressionManager.setValue("aa", talking ? 0.18 + Math.abs(Math.sin(time * 0.014)) * 0.22 : 0);
         } catch (_) {
           if (genericRig?.hasMouth) animateGenericRig(time, false);
         }
@@ -766,14 +790,16 @@ function animate(time) {
         animateGenericRig(time, false);
       } else if (vrmIdleBones?.jaw) {
         const jaw = vrmIdleBones.jaw;
-        jaw.node.rotation.x = jaw.x + (talking ? 0.12 + Math.abs(Math.sin(time * 0.014)) * 0.08 : 0);
+        jaw.node.rotation.x = jaw.x + (talking ? 0.08 + Math.abs(Math.sin(time * 0.014)) * 0.06 : 0);
       }
     } else if (genericRig?.hasMouth) {
       animateGenericRig(time, false);
     } else if (vrmIdleBones?.jaw) {
       const jaw = vrmIdleBones.jaw;
-      jaw.node.rotation.x = jaw.x + (talking ? 0.12 + Math.abs(Math.sin(time * 0.014)) * 0.08 : 0);
+      jaw.node.rotation.x = jaw.x + (talking ? 0.08 + Math.abs(Math.sin(time * 0.014)) * 0.06 : 0);
     }
+  } else if (genericRig?.hasMouth) {
+    animateGenericRig(time, false);
   }
   applyLipSync();
   halo.rotation.z += 0.0008;
@@ -787,7 +813,14 @@ function updateDiagnostics() {
   const webglStatus = document.getElementById("diag-webgl");
   if (fps) fps.textContent = String(currentFps);
   if (modelStatus) modelStatus.textContent = avatar ? "Carregado" : "Ausente";
-  if (motionStatus) motionStatus.textContent = mixer ? "Clipe ativo" : avatar ? behaviorState : "Parada";
+  if (motionStatus) {
+    if (!avatar) motionStatus.textContent = "Parada";
+    else {
+      const f = motionEngine?.features;
+      const parts = f ? [f.head ? "cabeça" : "", f.arms ? "braços" : "", facialEngine?.capabilities().eyes ? "olhos" : ""].filter(Boolean) : [];
+      motionStatus.textContent = (mixer ? "Clipe + " : "") + behaviorState + (parts.length ? " · " + parts.join(" + ") : "");
+    }
+  }
   if (webglStatus) webglStatus.textContent = webglAvailable ? "Ativo" : "Perdido";
 }
 
@@ -806,13 +839,47 @@ window.addEventListener("pagehide", () => {
   console.warn("[Lumi3D] pagehide", { at: performance.now(), modelLoadCount });
 });
 
+function applyCameraFraming() {
+  camera.position.set(cameraAimX + Math.sin(cameraYaw) * cameraDistance, cameraAimY + 0.08, Math.cos(cameraYaw) * cameraDistance);
+  camera.lookAt(cameraAimX, cameraAimY, 0);
+}
+function setCameraFraming(options = {}) {
+  if (Number.isFinite(Number(options.distance))) cameraDistance = Math.max(2.35, Math.min(6.8, Number(options.distance)));
+  if (Number.isFinite(Number(options.height))) cameraAimY = Math.max(0.8, Math.min(2.4, Number(options.height)));
+  applyCameraFraming();
+}
+canvas.addEventListener("wheel", (event) => {
+  event.preventDefault();
+  cameraDistance = Math.max(2.35, Math.min(6.8, cameraDistance + event.deltaY * 0.003));
+  applyCameraFraming();
+}, { passive: false });
+canvas.addEventListener("pointerdown", (event) => {
+  if (event.button !== 0) return;
+  pointerDrag = { x: event.clientX, y: event.clientY };
+  canvas.setPointerCapture?.(event.pointerId);
+});
+canvas.addEventListener("pointermove", (event) => {
+  const bounds = canvas.getBoundingClientRect();
+  if (pointerDrag) {
+    const dx = event.clientX - pointerDrag.x, dy = event.clientY - pointerDrag.y;
+    pointerDrag = { x: event.clientX, y: event.clientY };
+    cameraYaw = Math.max(-0.85, Math.min(0.85, cameraYaw - dx * 0.004));
+    cameraAimY = Math.max(0.8, Math.min(2.4, cameraAimY + dy * 0.003));
+    applyCameraFraming();
+  } else if (bounds.width > 0 && bounds.height > 0) {
+    facialEngine?.setPointerTarget(((event.clientX - bounds.left) / bounds.width) * 2 - 1, 1 - ((event.clientY - bounds.top) / bounds.height) * 2);
+  }
+});
+canvas.addEventListener("pointerup", () => { pointerDrag = null; });
+canvas.addEventListener("pointercancel", () => { pointerDrag = null; });
 window.Lumi3D = {
   setEmotion, setTalking, setBehaviorState, applyBehaviorCommand,
-  setLipSyncText, setLipSyncProgress, setPerformanceProfile,
+  setLipSyncText, setLipSyncProgress, setPerformanceProfile, setCameraFraming,
   loadVRM, loadModel, resetAvatar
 };
 createAvatar();
 resize();
+applyCameraFraming();
 window.addEventListener("resize", resize);
 requestAnimationFrame(animate);
 setPerformanceProfile(performanceProfile);

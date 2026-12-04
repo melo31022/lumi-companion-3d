@@ -25,6 +25,8 @@ from PySide6.QtWidgets import (
 from lumi.config import SettingsStore
 from lumi.character.model_manager import ModelImportError, import_model
 from lumi.memory.store import MemoryStore
+from lumi.memory.manager_dialog import MemoryManagerDialog
+from lumi.interaction.minigames import MiniGameManager
 from lumi.services.chat_service import ChatService
 from lumi.ui.character_view import CharacterView
 from lumi.ui.settings_dialog import SettingsDialog
@@ -41,6 +43,7 @@ class MainWindow(QMainWindow):
 
         self.settings_store = SettingsStore()
         self.memory = MemoryStore()
+        self.games = MiniGameManager()
         self.worker: FunctionWorker | None = None
         self.voice_worker: FunctionWorker | None = None
         self.autonomy_worker: FunctionWorker | None = None
@@ -220,6 +223,10 @@ class MainWindow(QMainWindow):
         chat_titles.addWidget(chat_title)
         chat_titles.addWidget(chat_subtitle)
         chat_header.addLayout(chat_titles, 1)
+        self.memories_button = QPushButton("Memórias")
+        self.memories_button.setObjectName("GhostButton")
+        self.memories_button.clicked.connect(self._manage_memories)
+        chat_header.addWidget(self.memories_button)
         self.clear_button = QPushButton("Limpar")
         self.clear_button.setObjectName("GhostButton")
         self.clear_button.clicked.connect(self._clear_history)
@@ -425,6 +432,36 @@ class MainWindow(QMainWindow):
         self.character_view.set_behavior_state("thinking")
         self.message_input.clear()
 
+        if text == "/games":
+            self._append_message(
+                "assistant",
+                "Atividades disponíveis:\n/game rps — pedra, papel e tesoura\n"
+                "/game quiz — perguntas rápidas\n/game guess — adivinhe um número\n"
+                "/game stop — encerrar a atividade"
+            )
+            self.character_view.set_behavior_state("idle")
+            self.status_label.setText("Atividades disponíveis")
+            return
+        if text == "/game stop":
+            message = self.games.stop()
+            self._append_message("user", text)
+            self._append_message("assistant", message)
+            self.memory.add_message("user", text)
+            self.memory.add_message("assistant", message)
+            self.character_view.set_behavior_state("idle")
+            self.status_label.setText("Atividade encerrada")
+            return
+        if text.startswith("/game "):
+            game_name = text.split(maxsplit=1)[1].strip()
+            message = self.games.start(game_name)
+            self._append_message("user", text)
+            self._append_message("assistant", message)
+            self.memory.add_message("user", text)
+            self.memory.add_message("assistant", message)
+            self.character_view.set_behavior_state("idle")
+            self.status_label.setText("Atividade local")
+            return
+
         if text.startswith("/remember "):
             note = text[len("/remember "):].strip()
             if note:
@@ -439,6 +476,16 @@ class MainWindow(QMainWindow):
             return
         if text == "/clear":
             self._clear_history()
+            self.character_view.set_behavior_state("idle")
+            return
+        if self.games.active:
+            self._append_message("user", text)
+            self.memory.add_message("user", text)
+            message = self.games.handle_input(text)
+            self._append_message("assistant", message)
+            self.memory.add_message("assistant", message)
+            self.character_view.set_behavior_state("idle")
+            self.status_label.setText("Atividade local")
             return
 
         self._append_message("user", text)
@@ -704,6 +751,9 @@ class MainWindow(QMainWindow):
         if self.autonomy_worker is worker:
             self.autonomy_worker = None
         worker.deleteLater()
+
+    def _manage_memories(self) -> None:
+        MemoryManagerDialog(self.memory, self).exec()
 
     def _clear_history(self) -> None:
         answer = QMessageBox.question(

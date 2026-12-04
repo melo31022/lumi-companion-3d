@@ -1,5 +1,18 @@
 # Histórico de alterações
 
+## 2.0.0
+- Introduzidos motores corporais e faciais separados, com animações corporais aditivas sobre clipes incorporados.
+- Adicionada remoção da camada procedural anterior antes do avanço do AnimationMixer para evitar deriva de rotação.
+- Ampliada a identificação de ossos humanoides VRM e padrões comuns de rigs GLB/glTF/FBX.
+- Adicionadas microações espontâneas locais durante repouso, sem chamadas de rede por quadro.
+- Adicionadas piscadas variáveis, interpolação de expressões e direção ocular acompanhando o cursor quando existem ossos oculares.
+- Adicionados zoom e ajuste de câmera por roda do mouse e arraste.
+- Adaptação da resolução interna em quedas persistentes de FPS.
+- Adicionado gerenciador visual de memórias com seleção múltipla, exclusão individual e exclusão total.
+- Adicionados minijogos offline de pedra-papel-tesoura, quiz e adivinhação.
+- Adicionados testes para minijogos e operações do armazenamento de memórias.
+- A sincronização labial continua aproximada por visemas de texto; alinhamento acústico real não é fornecido por todos os provedores.
+
 ## 1.4.0
 - Adicionado contrato estruturado de comportamento corporal junto com cada resposta da IA, com olhar, cabeça, postura, gestos, intensidade e duração.
 - Implementado validador Python para limitar comandos a ações reconhecidas e impedir valores fora dos limites.
