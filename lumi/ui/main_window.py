@@ -347,7 +347,10 @@ class MainWindow(QMainWindow):
         self.avatar_state.setText("●  ERROR")
 
     def _worker_finished(self) -> None:
+        finished_worker = self.worker
         self.worker = None
+        if finished_worker is not None:
+            finished_worker.deleteLater()
         self._update_input_state()
 
     def _update_input_state(self) -> None:
@@ -409,6 +412,7 @@ class MainWindow(QMainWindow):
     def _voice_worker_finished(self, worker: FunctionWorker) -> None:
         if self.voice_worker is worker:
             self.voice_worker = None
+        worker.deleteLater()
         self._update_input_state()
 
     def _audio_state_changed(self, state) -> None:
