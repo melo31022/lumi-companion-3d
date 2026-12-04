@@ -435,6 +435,7 @@ class SettingsDialog(QDialog):
     def _cartesia_worker_finished(self, worker: FunctionWorker) -> None:
         if self.cartesia_worker is worker:
             self.cartesia_worker = None
+        worker.deleteLater()
         self.cartesia_load_button.setEnabled(True)
         self.cartesia_preview_button.setEnabled(True)
         self.dialog_buttons.setEnabled(True)
