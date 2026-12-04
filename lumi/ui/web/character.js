@@ -10,6 +10,7 @@ const canvas = document.getElementById("avatar-canvas");
 const loading = document.getElementById("loading");
 const errorBox = document.getElementById("error");
 const label = document.getElementById("model-label");
+const motionLabel = document.getElementById("model-motion");
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color("#172123");
@@ -66,6 +67,8 @@ let performanceProfile = "balanced";
 let parts = null;
 let mixer = null;
 let vrmIdleBones = null;
+let genericRig = null;
+let avatarIsImported = false;
 
 function mat(color, roughness = 0.82) {
   return new THREE.MeshStandardMaterial({ color, roughness, metalness: 0.02 });
@@ -248,6 +251,112 @@ function animateVrmIdle(time) {
   if (spine) spine.node.rotation.x = spine.x + Math.sin(time * 0.0014) * 0.009;
   if (leftArm) leftArm.node.rotation.z = leftArm.z + Math.sin(time * 0.0012) * 0.018;
   if (rightArm) rightArm.node.rotation.z = rightArm.z + Math.sin(time * 0.0012 + 1.2) * 0.018;
+}
+
+function normalizedBoneName(value) {
+  return String(value || "").toLowerCase().replace(/[^a-z0-9]/g, "").replace(/^mixamorig/, "");
+}
+
+function findRigBone(root, patterns) {
+  const bones = [];
+  root.traverse((node) => {
+    if (!node.isBone) return;
+    bones.push({ node, name: normalizedBoneName(node.name) });
+  });
+  for (const pattern of patterns) {
+    const match = bones.find((entry) => pattern.test(entry.name));
+    if (match) {
+      return {
+        node: match.node,
+        x: match.node.rotation.x,
+        y: match.node.rotation.y,
+        z: match.node.rotation.z
+      };
+    }
+  }
+  return null;
+}
+
+function captureGenericRig(root) {
+  const mouthNames = new Set([
+    "aa", "visemeaa", "visemea", "mouthopen", "openmouth",
+    "jawopen", "fclmtha", "vrcvvisemeaa", "moutha"
+  ]);
+  const mouthMorphs = [];
+
+  root.traverse((node) => {
+    if (!node.isMesh || !node.morphTargetDictionary || !node.morphTargetInfluences) return;
+    for (const [name, index] of Object.entries(node.morphTargetDictionary)) {
+      if (!mouthNames.has(normalizedBoneName(name))) continue;
+      mouthMorphs.push({
+        mesh: node,
+        index,
+        base: Number(node.morphTargetInfluences[index] || 0)
+      });
+    }
+  });
+
+  const rig = {
+    head: findRigBone(root, [/head$/]),
+    neck: findRigBone(root, [/neck$/]),
+    spine: findRigBone(root, [/upperchest$/, /chest$/, /spine[0-9]*$/]),
+    leftArm: findRigBone(root, [/leftupperarm$/, /leftarm$/, /upperarml$/, /arml$/]),
+    rightArm: findRigBone(root, [/rightupperarm$/, /rightarm$/, /upperarmr$/, /armr$/]),
+    leftLeg: findRigBone(root, [/leftupperleg$/, /leftupleg$/, /leftthigh$/, /leftleg$/]),
+    rightLeg: findRigBone(root, [/rightupperleg$/, /rightupleg$/, /rightthigh$/, /rightleg$/]),
+    jaw: findRigBone(root, [/jaw$/, /mandible$/]),
+    mouthMorphs
+  };
+  rig.hasBodyRig = Boolean(
+    rig.head || rig.neck || rig.spine || rig.leftArm || rig.rightArm ||
+    rig.leftLeg || rig.rightLeg
+  );
+  rig.hasMouth = Boolean(rig.jaw || mouthMorphs.length);
+  return rig;
+}
+
+function animateGenericRig(time, animateBody = true) {
+  if (!genericRig) return;
+  const rig = genericRig;
+
+  if (animateBody) {
+    if (rig.head) {
+      rig.head.node.rotation.x = rig.head.x + Math.sin(time * 0.00105) * 0.035;
+      rig.head.node.rotation.y = rig.head.y + Math.sin(time * 0.00063) * 0.055;
+    }
+    if (rig.neck) {
+      rig.neck.node.rotation.x = rig.neck.x + Math.sin(time * 0.0011) * 0.018;
+    }
+    if (rig.spine) {
+      rig.spine.node.rotation.x = rig.spine.x + Math.sin(time * 0.00145) * 0.014;
+      rig.spine.node.rotation.y = rig.spine.y + Math.sin(time * 0.0007) * 0.012;
+    }
+    if (rig.leftArm) {
+      const gesture = talking ? Math.sin(time * 0.005) * 0.11 : Math.sin(time * 0.0012) * 0.025;
+      rig.leftArm.node.rotation.z = rig.leftArm.z - gesture;
+    }
+    if (rig.rightArm) {
+      const gesture = talking ? Math.sin(time * 0.005 + 1.1) * 0.13 : Math.sin(time * 0.0012 + 1.1) * 0.025;
+      rig.rightArm.node.rotation.z = rig.rightArm.z + gesture;
+    }
+    if (rig.leftLeg) {
+      rig.leftLeg.node.rotation.x = rig.leftLeg.x + Math.sin(time * 0.0011) * 0.012;
+    }
+    if (rig.rightLeg) {
+      rig.rightLeg.node.rotation.x = rig.rightLeg.x + Math.sin(time * 0.0011 + 1.2) * 0.012;
+    }
+  }
+
+  const mouthOpen = talking ? 0.42 + Math.abs(Math.sin(time * 0.017)) * 0.48 : 0;
+  if (rig.jaw) {
+    const jawTarget = talking ? 0.10 + mouthOpen * 0.12 : 0;
+    rig.jaw.node.rotation.x = rig.jaw.x + jawTarget;
+  }
+  for (const morph of rig.mouthMorphs) {
+    morph.mesh.morphTargetInfluences[morph.index] = Math.max(
+      0, Math.min(1, morph.base + mouthOpen)
+    );
+  }
 }
 
 function createAvatar() {
