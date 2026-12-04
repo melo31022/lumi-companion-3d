@@ -23,6 +23,13 @@ class CharacterController:
             f"window.Lumi3D && window.Lumi3D.setTalking({str(bool(talking)).lower()});"
         )
 
+    def set_behavior_state(self, state: str) -> None:
+        allowed = {"idle", "listening", "thinking", "speaking"}
+        value = state if state in allowed else "idle"
+        self.web_view.page().runJavaScript(
+            f"window.Lumi3D && window.Lumi3D.setBehaviorState({json.dumps(value)});"
+        )
+
     def set_performance_profile(self, profile: str) -> None:
         allowed = {"economy", "balanced", "quality"}
         value = profile if profile in allowed else "balanced"
