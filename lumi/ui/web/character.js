@@ -237,7 +237,8 @@ function captureVrmIdleBones(instance) {
     head: capture("head"),
     spine: capture("spine") || capture("chest"),
     leftArm: capture("leftUpperArm"),
-    rightArm: capture("rightUpperArm")
+    rightArm: capture("rightUpperArm"),
+    jaw: capture("jaw")
   };
 }
 
@@ -482,6 +483,8 @@ async function loadModel(url, displayName = "Modelo 3D") {
     avatar = framed;
     vrm = newVrm;
     vrmIdleBones = newVrm ? captureVrmIdleBones(newVrm) : null;
+    genericRig = captureGenericRig(root);
+    avatarIsImported = true;
     parts = null;
     mixer = null;
     scene.add(avatar);
@@ -489,6 +492,20 @@ async function loadModel(url, displayName = "Modelo 3D") {
     if (animations.length > 0 && !vrm) {
       mixer = new THREE.AnimationMixer(avatar);
       mixer.clipAction(animations[0]).play();
+    }
+
+    if (motionLabel) {
+      if (vrm) {
+        motionLabel.textContent = "VRM · EXPRESSÕES E FALA";
+      } else {
+        const bodyStatus = mixer
+          ? "ANIMAÇÃO DO ARQUIVO"
+          : genericRig.hasBodyRig
+            ? "MOVIMENTO AUTOMÁTICO"
+            : "MOVIMENTO BÁSICO";
+        const mouthStatus = genericRig.hasMouth ? "BOCA" : "SEM BOCA ARTICULADA";
+        motionLabel.textContent = `${bodyStatus} · ${mouthStatus}`;
+      }
     }
 
     errorBox.hidden = true;
@@ -511,9 +528,12 @@ function resetAvatar() {
   releaseAvatar(avatar, vrm);
   vrm = null;
   vrmIdleBones = null;
+  genericRig = null;
+  avatarIsImported = false;
   mixer = null;
   parts = null;
   avatar = createPrototype();
+  if (motionLabel) motionLabel.textContent = "ANIMAÇÃO AUTOMÁTICA · BOCA";
   scene.add(avatar);
   errorBox.hidden = true;
   label.textContent = "LUMI · MINIMAL HUMAN";
@@ -556,9 +576,11 @@ function animate(time) {
   lastFrameTime = time;
 
   if (avatar && !vrm) {
-    avatar.position.y = Math.sin(time * 0.0017) * 0.028;
-    avatar.rotation.y = Math.sin(time * 0.00062) * 0.07;
-    avatar.rotation.z = Math.sin(time * 0.0009) * 0.009;
+    const idleBob = avatarIsImported ? 0.018 : 0.028;
+    const idleTurn = avatarIsImported ? 0.055 : 0.07;
+    avatar.position.y = Math.sin(time * 0.0017) * idleBob;
+    avatar.rotation.y = Math.sin(time * 0.00062) * idleTurn;
+    avatar.rotation.z = Math.sin(time * 0.0009) * (avatarIsImported ? 0.004 : 0.009);
     if (parts) {
       parts.head.rotation.x = Math.sin(time * 0.00115) * 0.027;
       parts.head.rotation.y = Math.sin(time * 0.0007) * 0.045;
@@ -585,14 +607,24 @@ function animate(time) {
   }
 
   if (mixer) mixer.update(delta);
-  if (avatar && !vrm && !parts) {
-    avatar.rotation.y = Math.sin(time * 0.00035) * 0.025;
+  if (avatarIsImported && !vrm) {
+    // Use procedural motion when the asset has a rig but no animation clip.
+    // Mouth morphs and a jaw bone can still animate while an authored clip plays.
+    animateGenericRig(time, !mixer);
   }
   if (vrm) {
     vrm.update(delta);
     animateVrmIdle(time);
     if (vrm.expressionManager) {
-      try { vrm.expressionManager.setValue("aa", talking ? 0.45 + Math.abs(Math.sin(time * 0.014)) * 0.35 : 0); } catch (_) {}
+      try {
+        vrm.expressionManager.setValue(
+          "aa", talking ? 0.45 + Math.abs(Math.sin(time * 0.014)) * 0.35 : 0
+        );
+      } catch (_) {
+        if (genericRig?.hasMouth) animateGenericRig(time, false);
+      }
+    } else if (genericRig?.hasMouth) {
+      animateGenericRig(time, false);
     }
   }
   halo.rotation.z += 0.0008;
