@@ -1,5 +1,18 @@
 # Histórico de alterações
 
+## 1.1.0
+
+- Adicionado Cartesia Sonic como provedor TTS, com catálogo de vozes pt-BR, filtro de gênero e prévia de áudio.
+- Mantidos Piper offline, Fish Audio e ElevenLabs como alternativas.
+- Sincronizado o início do texto com o início da reprodução: quando a voz está ligada, a mensagem aguarda a síntese; em caso de erro, o texto é exibido sem áudio.
+- Reformulada a paleta principal para grafite e verde-sálvia, removendo roxo predominante da interface e do avatar padrão.
+- Melhoradas as animações de descanso do personagem padrão e adicionados movimentos de fallback para ossos de modelos VRM compatíveis.
+- Corrigida a escala da boca durante a fala para tornar a animação visível.
+- Adicionados perfis de renderização Economia (20 FPS), Equilibrado (30 FPS) e Qualidade (45 FPS), com limite de pixel ratio e pausa de renderização quando a página está oculta.
+- Adicionado controle das transições suaves da janela.
+- Adicionados testes para seleção do provedor Cartesia e configurações de desempenho.
+- Adicionada verificação de tamanho máximo de 350 MB aos pacotes das releases.
+
 ## 1.0.5
 
 - Adicionada configuração de modo Janela ou Tela cheia.
