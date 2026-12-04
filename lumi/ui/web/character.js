@@ -26,7 +26,7 @@ const renderer = new THREE.WebGLRenderer({
   alpha: false,
   powerPreference: "low-power"
 });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.12));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.12;
@@ -66,12 +66,19 @@ let mixer = null;
 let vrmIdleBones = null;
 let genericRig = null;
 let avatarIsImported = false;
+let behaviorState = "idle";
+let loadGeneration = 0;
+let modelLoadCount = 0;
+let lastFpsSample = 0;
+let fpsFrames = 0;
+let currentFps = 0;
+let webglAvailable = true;
 
 function setPerformanceProfile(value) {
   const profiles = {
-    economy: { fps: 20, pixelRatio: 0.85 },
-    balanced: { fps: 30, pixelRatio: 1.0 },
-    quality: { fps: 45, pixelRatio: 1.15 }
+    economy: { fps: 24, pixelRatio: 0.85 },
+    balanced: { fps: 30, pixelRatio: 1.12 },
+    quality: { fps: 45, pixelRatio: 1.3 }
   };
   performanceProfile = profiles[value] ? value : "balanced";
   const profile = profiles[performanceProfile];
@@ -94,23 +101,44 @@ function captureVrmIdleBones(instance) {
   };
   return {
     head: capture("head"),
+    neck: capture("neck"),
     spine: capture("spine") || capture("chest"),
+    chest: capture("upperChest") || capture("chest"),
     leftArm: capture("leftUpperArm"),
     rightArm: capture("rightUpperArm"),
+    leftShoulder: capture("leftShoulder"),
+    rightShoulder: capture("rightShoulder"),
+    leftLeg: capture("leftUpperLeg"),
+    rightLeg: capture("rightUpperLeg"),
     jaw: capture("jaw")
   };
 }
 
 function animateVrmIdle(time) {
-  if (!vrmIdleBones) return;
-  const { head, spine, leftArm, rightArm } = vrmIdleBones;
-  if (head) {
-    head.node.rotation.x = head.x + Math.sin(time * 0.0011) * 0.022;
-    head.node.rotation.y = head.y + Math.sin(time * 0.00055) * 0.035;
+  if (!vrmIdleBones || mixer) return;
+  const b = vrmIdleBones;
+  const talkingMotion = behaviorState === "speaking" ? 1 : 0;
+  const attentive = behaviorState === "listening" ? 1 : 0;
+  const thinking = behaviorState === "thinking" ? 1 : 0;
+  const breath = Math.sin(time * 0.00165);
+  const sway = Math.sin(time * 0.00072);
+  if (b.head) {
+    b.head.node.rotation.x = b.head.x + Math.sin(time * 0.0011) * 0.025 - attentive * 0.035 + thinking * 0.025;
+    b.head.node.rotation.y = b.head.y + sway * 0.04;
+    b.head.node.rotation.z = b.head.z + Math.sin(time * 0.0008) * 0.012;
   }
-  if (spine) spine.node.rotation.x = spine.x + Math.sin(time * 0.0014) * 0.009;
-  if (leftArm) leftArm.node.rotation.z = leftArm.z + Math.sin(time * 0.0012) * 0.018;
-  if (rightArm) rightArm.node.rotation.z = rightArm.z + Math.sin(time * 0.0012 + 1.2) * 0.018;
+  if (b.neck) b.neck.node.rotation.x = b.neck.x + breath * 0.008;
+  if (b.spine) {
+    b.spine.node.rotation.x = b.spine.x + breath * 0.012;
+    b.spine.node.rotation.y = b.spine.y + sway * 0.012;
+  }
+  if (b.chest && b.chest !== b.spine) b.chest.node.rotation.x = b.chest.x + breath * 0.009;
+  if (b.leftArm) b.leftArm.node.rotation.z = b.leftArm.z - 0.018 - Math.sin(time * 0.0012) * 0.018 - talkingMotion * Math.max(0, Math.sin(time * 0.004)) * 0.12;
+  if (b.rightArm) b.rightArm.node.rotation.z = b.rightArm.z + 0.018 + Math.sin(time * 0.0012 + 1.2) * 0.018 + talkingMotion * Math.max(0, Math.sin(time * 0.004 + 1.2)) * 0.14;
+  if (b.leftShoulder) b.leftShoulder.node.rotation.x = b.leftShoulder.x + breath * 0.012;
+  if (b.rightShoulder) b.rightShoulder.node.rotation.x = b.rightShoulder.x + breath * 0.012;
+  if (b.leftLeg) b.leftLeg.node.rotation.x = b.leftLeg.x + Math.sin(time * 0.0011) * 0.008;
+  if (b.rightLeg) b.rightLeg.node.rotation.x = b.rightLeg.x + Math.sin(time * 0.0011 + 1.2) * 0.008;
 }
 
 function normalizedBoneName(value) {
@@ -299,6 +327,9 @@ async function loadObj(url) {
 }
 
 async function loadModel(url, displayName = "Modelo 3D") {
+  const generation = ++loadGeneration;
+  modelLoadCount += 1;
+  console.info("[Lumi3D] model-load-start", { generation, modelLoadCount, displayName, at: performance.now() });
   const extension = (new URL(url).pathname.split(".").pop() || "").toLowerCase();
   let root = null;
   let newVrm = null;
@@ -334,6 +365,11 @@ async function loadModel(url, displayName = "Modelo 3D") {
     }
 
     if (!root) throw new Error("O arquivo não contém um modelo 3D válido.");
+    if (generation !== loadGeneration) {
+      releaseAvatar(root, newVrm);
+      console.info("[Lumi3D] stale-load-discarded", { generation });
+      return false;
+    }
     const framed = frameModel(root, Boolean(newVrm));
 
     // Replace the previous character only after the new model loaded successfully.
@@ -349,10 +385,12 @@ async function loadModel(url, displayName = "Modelo 3D") {
     mixer = null;
     scene.add(avatar);
 
-    if (animations.length > 0 && !vrm) {
-      mixer = new THREE.AnimationMixer(avatar);
-      mixer.clipAction(animations[0]).play();
+    if (animations.length > 0) {
+      // Play the first embedded clip for both generic rigs and VRM files.
+      mixer = new THREE.AnimationMixer(vrm ? vrm.scene : avatar);
+      mixer.clipAction(animations[0]).reset().play();
     }
+    console.info("[Lumi3D] model-load-success", { generation, modelLoadCount, hasVrm: Boolean(vrm), clips: animations.length });
 
     if (motionLabel) {
       if (vrm) {
@@ -379,9 +417,11 @@ async function loadModel(url, displayName = "Modelo 3D") {
     setEmotion(emotion);
     return true;
   } catch (error) {
-    console.error("3D model load failed:", error);
-    errorBox.hidden = false;
-    errorBox.textContent = `Não foi possível carregar esse modelo: ${error.message || "arquivo inválido"}`;
+    console.error("[Lumi3D] model-load-failed", { generation, error });
+    if (generation === loadGeneration) {
+      errorBox.hidden = false;
+      errorBox.textContent = `Não foi possível carregar esse modelo: ${error.message || "arquivo inválido"}`;
+    }
     return false;
   }
 }
@@ -391,6 +431,7 @@ async function loadVRM(url) {
 }
 
 function resetAvatar() {
+  loadGeneration += 1;
   releaseAvatar(avatar, vrm);
   avatar = null;
   vrm = null;
@@ -419,6 +460,18 @@ function setEmotion(value) {
 
 function setTalking(value) {
   talking = Boolean(value);
+  if (talking) behaviorState = "speaking";
+  else if (behaviorState === "speaking") behaviorState = "idle";
+}
+
+function setBehaviorState(value) {
+  const allowed = ["idle", "listening", "thinking", "speaking"];
+  behaviorState = allowed.includes(value) ? value : "idle";
+  talking = behaviorState === "speaking";
+  if (motionLabel && avatar) {
+    const labels = { idle: "IDLE", listening: "LISTENING", thinking: "THINKING", speaking: "SPEAKING" };
+    motionLabel.textContent = `${vrm ? "VRM" : "3D"} · ${labels[behaviorState]}`;
+  }
 }
 
 function resize() {
@@ -433,8 +486,17 @@ function animate(time) {
   requestAnimationFrame(animate);
   if (document.hidden) { lastFrameTime = time; return; }
   if (lastFrameTime && time - lastFrameTime < frameInterval) return;
-  const delta = Math.min((time - (lastFrameTime || time - frameInterval)) / 1000, 0.05);
+  const rawDelta = (time - (lastFrameTime || time - frameInterval)) / 1000;
+  const delta = Math.max(0.001, Math.min(rawDelta, 1 / 30));
   lastFrameTime = time;
+  fpsFrames += 1;
+  if (!lastFpsSample) lastFpsSample = time;
+  if (time - lastFpsSample >= 1000) {
+    currentFps = Math.round(fpsFrames * 1000 / (time - lastFpsSample));
+    fpsFrames = 0;
+    lastFpsSample = time;
+    updateDiagnostics();
+  }
 
   if (avatar && !vrm) {
     const idleBob = 0.018;
@@ -451,8 +513,9 @@ function animate(time) {
     animateGenericRig(time, !mixer);
   }
   if (vrm) {
-    vrm.update(delta);
+    // Apply procedural pose before VRM's spring-bone simulation each frame.
     animateVrmIdle(time);
+    vrm.update(delta);
     if (vrm.expressionManager) {
       const hasAaExpression =
         typeof vrm.expressionManager.getExpression !== "function" ||
@@ -482,7 +545,33 @@ function animate(time) {
   renderer.render(scene, camera);
 }
 
-window.Lumi3D = { setEmotion, setTalking, setPerformanceProfile, loadVRM, loadModel, resetAvatar };
+function updateDiagnostics() {
+  const fps = document.getElementById("diag-fps");
+  const modelStatus = document.getElementById("diag-model");
+  const motionStatus = document.getElementById("diag-motion");
+  const webglStatus = document.getElementById("diag-webgl");
+  if (fps) fps.textContent = String(currentFps);
+  if (modelStatus) modelStatus.textContent = avatar ? "Carregado" : "Ausente";
+  if (motionStatus) motionStatus.textContent = mixer ? "Clipe ativo" : avatar ? behaviorState : "Parada";
+  if (webglStatus) webglStatus.textContent = webglAvailable ? "Ativo" : "Perdido";
+}
+
+canvas.addEventListener("webglcontextlost", (event) => {
+  event.preventDefault();
+  webglAvailable = false;
+  console.error("[Lumi3D] webgl-context-lost", { at: performance.now(), modelLoadCount });
+  updateDiagnostics();
+});
+canvas.addEventListener("webglcontextrestored", () => {
+  webglAvailable = true;
+  console.info("[Lumi3D] webgl-context-restored", { at: performance.now(), modelLoadCount });
+  updateDiagnostics();
+});
+window.addEventListener("pagehide", () => {
+  console.warn("[Lumi3D] pagehide", { at: performance.now(), modelLoadCount });
+});
+
+window.Lumi3D = { setEmotion, setTalking, setBehaviorState, setPerformanceProfile, loadVRM, loadModel, resetAvatar };
 createAvatar();
 resize();
 window.addEventListener("resize", resize);
