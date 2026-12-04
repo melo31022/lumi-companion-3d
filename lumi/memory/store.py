@@ -67,7 +67,7 @@ class MemoryStore:
         with self._connect() as db:
             rows = db.execute(
                 "SELECT role, content FROM messages ORDER BY id DESC LIMIT ?",
-                (max(1, min(int(limit), 10000)),),
+                (max(1, min(int(limit), 100)),),
             ).fetchall()
         return [{"role": row["role"], "content": row["content"]} for row in reversed(rows)]
 
@@ -93,7 +93,7 @@ class MemoryStore:
         with self._connect() as db:
             rows = db.execute(
                 "SELECT content FROM memories ORDER BY id DESC LIMIT ?",
-                (max(1, min(int(limit), 100)),),
+                (max(1, min(int(limit), 10000)),),
             ).fetchall()
         return [row["content"] for row in reversed(rows)]
 
