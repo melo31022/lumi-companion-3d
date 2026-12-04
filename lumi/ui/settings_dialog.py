@@ -29,8 +29,13 @@ class SettingsDialog(QDialog):
         super().__init__(parent)
         self.store = store
         self.setWindowTitle("Configurações · Lumi")
-        self.setMinimumWidth(600)
-        self.resize(700, 780)
+        self.setMinimumSize(0, 0)
+        available = self.screen().availableGeometry()
+        self.setMaximumSize(int(available.width() * 0.96), int(available.height() * 0.94))
+        self.resize(
+            min(700, int(available.width() * 0.92)),
+            min(780, int(available.height() * 0.90)),
+        )
         self.setModal(True)
 
         settings = store.load()
@@ -74,12 +79,14 @@ class SettingsDialog(QDialog):
         ai_form.addRow("Idioma", self.language)
         layout.addWidget(ai_group)
 
-        context_group = QGroupBox("Contexto personalizado da IA")
+        context_group = QGroupBox("Instruções e contexto enviados à IA")
         context_layout = QVBoxLayout(context_group)
         context_help = QLabel(
-            "Defina a personalidade, o jeito de conversar, interesses e informações "
-            "ficcionais da Lumi. Esse texto será enviado junto com cada conversa. "
-            "Não coloque senhas ou chaves de API aqui."
+            "Este é o texto que orienta a Lumi em TODAS as conversas. Escreva aqui "
+            "a personalidade, o jeito de falar, regras de comportamento, interesses, "
+            "preferências e informações que ela deve considerar. O conteúdo é enviado "
+            "como parte das instruções da IA a cada mensagem. Não coloque senhas ou "
+            "chaves de API aqui."
         )
         context_help.setWordWrap(True)
         context_help.setObjectName("Subtitle")
@@ -90,12 +97,27 @@ class SettingsDialog(QDialog):
             "casual e usa humor leve quando combina com a conversa..."
         )
         self.custom_context.setPlainText(settings.get("custom_context", ""))
-        self.custom_context.setMinimumHeight(130)
-        self.custom_context.setMaximumHeight(170)
+        self.custom_context.setMinimumHeight(150)
+        self.custom_context.textChanged.connect(self._update_context_count)
         context_layout.addWidget(self.custom_context)
-        context_limit = QLabel("Até 8.000 caracteres. As regras básicas da Lumi continuam valendo.")
+        context_actions = QHBoxLayout()
+        self.context_count = QLabel("0 / 8.000 caracteres")
+        self.context_count.setObjectName("Subtitle")
+        context_actions.addWidget(self.context_count)
+        context_actions.addStretch(1)
+        clear_context_button = QPushButton("Limpar contexto")
+        clear_context_button.setObjectName("GhostButton")
+        clear_context_button.clicked.connect(self.custom_context.clear)
+        context_actions.addWidget(clear_context_button)
+        context_layout.addLayout(context_actions)
+        context_limit = QLabel(
+            "O contexto fica salvo no computador e é aplicado nas próximas respostas. "
+            "As regras básicas de segurança da Lumi continuam valendo."
+        )
+        context_limit.setWordWrap(True)
         context_limit.setObjectName("Subtitle")
         context_layout.addWidget(context_limit)
+        self._update_context_count()
         layout.addWidget(context_group)
 
         model_group = QGroupBox("Personagem 3D")
@@ -190,6 +212,11 @@ class SettingsDialog(QDialog):
         buttons.accepted.connect(self._save)
         buttons.rejected.connect(self.reject)
         root_layout.addWidget(buttons)
+
+    def _update_context_count(self) -> None:
+        if hasattr(self, "context_count"):
+            count = len(self.custom_context.toPlainText())
+            self.context_count.setText(f"{count:,} / 8.000 caracteres".replace(",", "."))
 
     def _choose_model(self) -> None:
         file_path, _ = QFileDialog.getOpenFileName(
