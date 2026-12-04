@@ -58,6 +58,44 @@ class SettingsDialog(QDialog):
         layout.addWidget(heading)
         layout.addWidget(intro)
 
+        display_group = QGroupBox("Tela e resolução")
+        display_form = QFormLayout(display_group)
+        self.display_mode = QComboBox()
+        self.display_mode.addItem("Janela", "windowed")
+        self.display_mode.addItem("Tela cheia", "fullscreen")
+        self.display_mode.setCurrentIndex(
+            max(0, self.display_mode.findData(settings.get("display_mode", "windowed")))
+        )
+        self.window_resolution = QComboBox()
+        resolutions = [
+            ("800 × 600", "800x600"),
+            ("1024 × 768", "1024x768"),
+            ("1280 × 720", "1280x720"),
+            ("1280 × 800", "1280x800"),
+            ("1280 × 820", "1280x820"),
+            ("1366 × 768", "1366x768"),
+            ("1600 × 900", "1600x900"),
+            ("1920 × 1080", "1920x1080"),
+        ]
+        for label, value in resolutions:
+            self.window_resolution.addItem(label, value)
+        current_resolution = settings.get("window_resolution", "1280x820")
+        index = self.window_resolution.findData(current_resolution)
+        if index < 0:
+            self.window_resolution.addItem(current_resolution.replace("x", " × "), current_resolution)
+            index = self.window_resolution.count() - 1
+        self.window_resolution.setCurrentIndex(index)
+        display_form.addRow("Modo de exibição", self.display_mode)
+        display_form.addRow("Tamanho da janela", self.window_resolution)
+        display_help = QLabel(
+            "A resolução define o tamanho da janela, sem alterar a resolução do Windows. "
+            "Em tela cheia, a Lumi usa automaticamente a resolução atual do monitor."
+        )
+        display_help.setWordWrap(True)
+        display_help.setObjectName("Subtitle")
+        display_form.addRow(display_help)
+        layout.addWidget(display_group)
+
         ai_group = QGroupBox("Inteligência")
         ai_form = QFormLayout(ai_group)
         self.groq_key = QLineEdit(secrets.get("GROQ_API_KEY", ""))
@@ -241,6 +279,8 @@ class SettingsDialog(QDialog):
     def _save(self) -> None:
         settings = self.store.load()
         settings.update({
+            "display_mode": self.display_mode.currentData(),
+            "window_resolution": self.window_resolution.currentData(),
             "model": self.model.text().strip() or "openai/gpt-oss-120b",
             "language": self.language.currentData(),
             "custom_context": self.custom_context.toPlainText().strip()[:8000],
