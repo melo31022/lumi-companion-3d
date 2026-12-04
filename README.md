@@ -88,7 +88,7 @@ A importação copia o modelo para a pasta de dados da Lumi. Assim, ele continua
 
 A Lumi tenta animar rigs de GLB/glTF e FBX usando nomes comuns de ossos (cabeça, coluna, braços e mandíbula). Se houver clipes de animação no arquivo, o primeiro clipe é reproduzido. A boca só pode acompanhar a fala quando o modelo contém um morph target de boca/visema reconhecido ou um osso de mandíbula. OBJ/STL não carregam esqueleto nem expressões faciais; nesses formatos, só há movimento leve do modelo inteiro.
 
-Use **Usar personagem padrão** nas configurações para voltar ao avatar humanoide minimalista. A Lumi não converte formatos: para arquivos de outros tipos, exporte pelo seu programa 3D para GLB ou glTF antes de importar.
+Use **Remover modelo** nas configurações para limpar o personagem selecionado. A Lumi não inclui um avatar de demonstração: sem um modelo importado, a área 3D permanece vazia. A Lumi não converte formatos; para arquivos de outros tipos, exporte pelo seu programa 3D para GLB ou glTF antes de importar.
 
 ## Voz
 
