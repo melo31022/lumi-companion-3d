@@ -50,6 +50,7 @@ class MainWindow(QMainWindow):
         self.media_player.setAudioOutput(self.audio_output)
         self._apply_audio_output_settings()
         self.media_player.playbackStateChanged.connect(self._audio_state_changed)
+        self.media_player.positionChanged.connect(self._update_lip_sync)
         self._audio_path: Path | None = None
         self._pending_spoken_result: dict[str, str] | None = None
         self._speech_generation = 0
@@ -513,11 +514,19 @@ class MainWindow(QMainWindow):
             self._pending_spoken_result = None
         self._audio_path = Path(path)
         self.media_player.setSource(QUrl.fromLocalFile(str(self._audio_path)))
+        spoken_text = result.get("message", "") if result else ""
+        self.character_view.set_lip_sync_text(spoken_text)
+        self.character_view.set_lip_sync_progress(0.0)
         self.media_player.play()
         self.character_view.set_talking(True)
         self.character_view.set_behavior_state("speaking")
         self.status_label.setText("Falando...")
         self.avatar_state.setText("●  SPEAKING")
+
+    def _update_lip_sync(self, position_ms: int) -> None:
+        duration_ms = self.media_player.duration()
+        if duration_ms > 0:
+            self.character_view.set_lip_sync_progress(position_ms / duration_ms)
 
     def _voice_error(self, error: str, generation: int) -> None:
         if generation != self._speech_generation:
@@ -553,6 +562,7 @@ class MainWindow(QMainWindow):
 
     def _audio_state_changed(self, state) -> None:
         if state == QMediaPlayer.PlaybackState.StoppedState:
+            self.character_view.set_lip_sync_progress(1.0)
             self.character_view.set_talking(False)
             self.character_view.set_behavior_state("idle")
             self.avatar_state.setText("●  ONLINE")
@@ -567,6 +577,7 @@ class MainWindow(QMainWindow):
         if not self.voice_enabled:
             self._speech_generation += 1
             self.media_player.stop()
+            self.character_view.set_lip_sync_progress(1.0)
             self.character_view.set_talking(False)
             if self._pending_spoken_result is not None:
                 self._display_response(self._pending_spoken_result)
