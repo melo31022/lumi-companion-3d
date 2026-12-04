@@ -5,6 +5,7 @@ def test_default_settings_include_groq_and_voice_options(tmp_path):
     settings = SettingsStore(tmp_path).load()
     assert settings["model"] == DEFAULT_SETTINGS["model"]
     assert settings["voice_enabled"] is True
+    assert settings["audio_output_device"] == ""
     assert settings["voice_style"] == "natural"
     assert settings["tts_provider"] == "piper"
     assert settings["piper_voice_id"] == "pt_BR-faber-medium"
@@ -32,6 +33,12 @@ def test_secrets_are_saved_outside_settings_json(tmp_path):
     assert store.load_secrets()["GROQ_API_KEY"] == "test-key"
     assert store.secrets_path.exists()
     assert not store.settings_path.exists()
+
+
+def test_audio_output_device_is_saved_and_restored(tmp_path):
+    store = SettingsStore(tmp_path)
+    store.save({"audio_output_device": "audio-device-123"})
+    assert store.load()["audio_output_device"] == "audio-device-123"
 
 
 def test_cartesia_key_is_saved_locally(tmp_path):
