@@ -67,7 +67,7 @@ class MemoryStore:
         with self._connect() as db:
             rows = db.execute(
                 "SELECT role, content FROM messages ORDER BY id DESC LIMIT ?",
-                (max(1, min(int(limit), 100)),),
+                (max(1, min(int(limit), 10000)),),
             ).fetchall()
         return [{"role": row["role"], "content": row["content"]} for row in reversed(rows)]
 
@@ -105,3 +105,20 @@ class MemoryStore:
     def clear_messages(self) -> None:
         with self._connect() as db:
             db.execute("DELETE FROM messages")
+
+
+    def forget_many(self, contents: list[str]) -> int:
+        clean = list(dict.fromkeys(item.strip() for item in contents if item.strip()))
+        if not clean:
+            return 0
+        with self._connect() as db:
+            cursor = db.executemany(
+                "DELETE FROM memories WHERE content = ?",
+                [(item,) for item in clean],
+            )
+            return cursor.rowcount
+
+    def clear_memories(self) -> int:
+        with self._connect() as db:
+            cursor = db.execute("DELETE FROM memories")
+            return cursor.rowcount
